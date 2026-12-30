@@ -9,12 +9,17 @@ export async function GET(
 ) {
     const access = await requireEventManager(params.slug);
 
-    return NextResponse.json({
-        authenticated: Boolean(access.user),
-        can_manage: access.authorized,
-        is_admin: access.isAdmin,
-        is_owner: access.isOwner,
-        collaborator_role: access.collaboratorRole,
-        is_check_in_staff: access.isCheckInStaff,
-    });
+    return NextResponse.json(
+        {
+            authenticated: Boolean(access.user),
+            can_manage: access.authorized,
+            is_event_team: access.isOwner || access.isCollaborator,
+            is_admin: access.isAdmin,
+            is_owner: access.isOwner,
+            is_collaborator: access.isCollaborator,
+            collaborator_role: access.collaboratorRole,
+            is_check_in_staff: access.isCheckInStaff,
+        },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
 }

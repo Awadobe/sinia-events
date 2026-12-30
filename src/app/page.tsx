@@ -134,11 +134,9 @@ export default async function HomePage() {
                         Assigned events
                       </Link>
                     )}
-                    {!isOrganizer && (
-                      <Link href="/profile" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                        My profile and tickets
-                      </Link>
-                    )}
+                    <Link href="/profile" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
+                      My profile and tickets
+                    </Link>
                     <div className="my-1 border-t border-zinc-100" />
                     <form action="/auth/signout" method="post">
                       <button type="submit" className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">

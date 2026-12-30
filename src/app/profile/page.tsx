@@ -27,7 +27,7 @@ function getAchievements(totalRegistered: number, totalAttended: number) {
         achievements.push({ icon: "⭐", label: "Community Star", desc: "Attended 5+ events" });
     }
     if (totalAttended >= 10) {
-        achievements.push({ icon: "🏆", label: "CF Champion", desc: "Attended 10+ events" });
+        achievements.push({ icon: "🏆", label: "Radius Champion", desc: "Attended 10+ events" });
     }
 
     return achievements;
@@ -50,9 +50,7 @@ export default async function UserProfilePage() {
         admin.from("events").select("id").eq("organizer_id", user.id).limit(1).maybeSingle(),
     ]);
 
-    if (organizationMembership || createdEvent) {
-        redirect("/organizer");
-    }
+    const isOrganizer = Boolean(organizationMembership || createdEvent);
 
     // Fetch the user's profile
     const { data: profile } = await supabase
@@ -106,12 +104,19 @@ export default async function UserProfilePage() {
                         <ArrowLeft className="h-4 w-4" />
                         Back to Events
                     </Link>
-                    <form action="/auth/signout" method="post">
-                        <Button variant="outline" size="sm" type="submit">
-                            <LogOut className="mr-2 h-4 w-4" />
-                            Log Out
-                        </Button>
-                    </form>
+                    <div className="flex items-center gap-3">
+                        {isOrganizer && (
+                            <Link href="/organizer" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
+                                Organizer Dashboard
+                            </Link>
+                        )}
+                        <form action="/auth/signout" method="post">
+                            <Button variant="outline" size="sm" type="submit">
+                                <LogOut className="mr-2 h-4 w-4" />
+                                Log Out
+                            </Button>
+                        </form>
+                    </div>
                 </div>
             </header>
 

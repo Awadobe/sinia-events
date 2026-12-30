@@ -126,8 +126,8 @@ function shareLinkedIn() {
     window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "_blank");
 }
 
-async function copyLink(slug: string) {
-    const url = `${window.location.origin}/events/${slug}`;
+async function copyLink() {
+    const url = window.location.href.split("?")[0];
     await navigator.clipboard.writeText(url);
     toast.success("Link copied!");
 }
@@ -369,8 +369,9 @@ export default function PublicEventPage() {
             }
             if (accessRes.ok) {
                 const access = await accessRes.json();
-                setCanManage(Boolean(access.can_manage));
-                setTeamRole(access.collaborator_role === "check_in" ? "check_in" : access.can_manage ? "manager" : null);
+                const isEventTeam = Boolean(access.is_event_team);
+                setCanManage(isEventTeam);
+                setTeamRole(access.is_check_in_staff ? "check_in" : isEventTeam ? "manager" : null);
             }
             setLoading(false);
 
@@ -511,7 +512,7 @@ export default function PublicEventPage() {
                                         💼 LinkedIn
                                     </button>
                                     <hr className="my-1 border-black/5" />
-                                    <button onClick={() => { copyLink(event.slug); setShowShare(false); }} className="w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-zinc-50 flex items-center gap-2.5 transition-colors">
+                                    <button onClick={() => { copyLink(); setShowShare(false); }} className="w-full rounded-xl px-3 py-2.5 text-left text-sm hover:bg-zinc-50 flex items-center gap-2.5 transition-colors">
                                         <Copy className="h-3.5 w-3.5" /> Copy link
                                     </button>
                                 </div>
@@ -617,26 +618,7 @@ export default function PublicEventPage() {
                             </div>
 
                             <div className="px-6 pb-6">
-                                {canManage ? (
-                                    <div className="py-5 text-center">
-                                        <Settings className="mx-auto h-10 w-10" style={{ color: theme.primary }} />
-                                        <h4 className="mt-3 text-lg font-semibold" style={{ color: theme.text }}>
-                                            You&apos;re on the event team
-                                        </h4>
-                                        <p className="mt-1 text-sm" style={{ color: theme.textMuted }}>
-                                            {teamRole === "check_in"
-                                                ? "You have check-in access for this event."
-                                                : "You have event management access."}
-                                        </p>
-                                        <Link
-                                            href={`/admin/events/${slug}/manage/${teamRole === "check_in" ? "checkin" : "overview"}`}
-                                            className="mt-5 inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-white"
-                                            style={{ backgroundColor: theme.primary }}
-                                        >
-                                            {teamRole === "check_in" ? "Open check-in" : "Manage event"}
-                                        </Link>
-                                    </div>
-                                ) : isCancelled ? (
+                                {isCancelled ? (
                                     <div className="py-6 text-center">
                                         <X className="mx-auto h-11 w-11 text-red-400" />
                                         <h4 className="mt-3 text-lg font-semibold" style={{ color: theme.text }}>Event cancelled</h4>
