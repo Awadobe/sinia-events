@@ -43,8 +43,8 @@ export async function GET(
         }
 
         if (error) return NextResponse.json({ error: "Could not load registration" }, { status: 500 });
-        if (!registration) return NextResponse.json({ registration: null });
-        return NextResponse.json({ registration });
+        if (!registration) return NextResponse.json({ registration: null }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+        return NextResponse.json({ registration }, { headers: { "Cache-Control": "no-store, max-age=0" } });
     }
 
     const { data, error } = await supabaseAdmin
@@ -63,15 +63,18 @@ export async function GET(
         return NextResponse.json({ error: "Registration not found" }, { status: 404 });
     }
 
-    return NextResponse.json({
-        registration: {
-            id: data.id,
-            name: data.name,
-            email: data.email,
-            status: data.status,
-            checked_in: data.checked_in,
-            checked_in_at: data.checked_in_at,
-            created_at: data.created_at,
+    return NextResponse.json(
+        {
+            registration: {
+                id: data.id,
+                name: data.name,
+                email: data.email,
+                status: data.status,
+                checked_in: data.checked_in,
+                checked_in_at: data.checked_in_at,
+                created_at: data.created_at,
+            },
         },
-    });
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
 }

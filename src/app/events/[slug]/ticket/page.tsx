@@ -23,6 +23,8 @@ interface EventData {
     title: string;
     event_type?: string;
     slug: string;
+    public_slug?: string;
+    host?: { slug: string } | null;
     date: string;
     end_date?: string;
     location?: string;
@@ -59,13 +61,17 @@ export default function TicketPage() {
     const slug = params.slug as string;
     const regId = searchParams.get("id");
     const invitationToken = searchParams.get("invite");
-    const eventHref = `/events/${slug}${invitationToken ? `?invite=${encodeURIComponent(invitationToken)}` : ""}`;
 
     const [loading, setLoading] = useState(true);
     const [event, setEvent] = useState<EventData | null>(null);
     const [registration, setRegistration] = useState<RegistrationData | null>(null);
     const [qrDataUrl, setQrDataUrl] = useState<string>("");
     const [error, setError] = useState<string>("");
+
+    const baseEventHref = event?.host?.slug && event?.public_slug
+        ? `/hosts/${event.host.slug}/events/${event.public_slug}`
+        : `/events/${slug}`;
+    const eventHref = `${baseEventHref}${invitationToken ? `?invite=${encodeURIComponent(invitationToken)}` : ""}`;
 
     useEffect(() => {
         if (!regId) {
@@ -277,13 +283,19 @@ export default function TicketPage() {
                 </div>
 
                 {/* ─── Actions ─── */}
-                <div className="flex gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                     <Link
                         href={eventHref}
                         className="flex-1 text-center rounded-2xl py-3.5 text-sm font-bold text-white shadow-sm hover:opacity-90 transition-opacity"
                         style={{ backgroundColor: accent }}
                     >
-                        View Event
+                        View Event Details
+                    </Link>
+                    <Link
+                        href="/"
+                        className="flex-1 text-center rounded-2xl py-3.5 text-sm font-semibold text-zinc-700 bg-white border border-zinc-200 shadow-sm hover:bg-zinc-50 transition-colors"
+                    >
+                        Browse All Events
                     </Link>
                 </div>
 

@@ -169,13 +169,15 @@ function CustomRegistrationField({ field, value, onChange }: { field: Registrati
 function RegistrationModal({
     event,
     invitationToken,
+    isAuthenticated,
     onClose,
     onSuccess,
 }: {
     event: EventData;
     invitationToken?: string | null;
+    isAuthenticated: boolean;
     onClose: () => void;
-    onSuccess: (regId?: string) => void;
+    onSuccess: (regId?: string, regEmail?: string) => void;
 }) {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -209,15 +211,17 @@ function RegistrationModal({
                         ? "Your request has been submitted!"
                         : "You're registered! Your ticket is ready."
                 );
-                // Save registration to localStorage so page remembers on reload
-                try {
-                    localStorage.setItem(`registered_${event.slug}`, JSON.stringify({
-                        email,
-                        name,
-                        registrationId: result.registration?.id,
-                    }));
-                } catch {}
-                onSuccess(result.registration?.id);
+                // Save registration to localStorage only for anonymous guests so signed-in accounts never inherit another user's ticket
+                if (!isAuthenticated) {
+                    try {
+                        localStorage.setItem(`registered_${event.slug}`, JSON.stringify({
+                            email,
+                            name,
+                            registrationId: result.registration?.id,
+                        }));
+                    } catch {}
+                }
+                onSuccess(result.registration?.id, email);
             }
         } catch {
             toast.error("Something went wrong. Please try again.");
@@ -333,6 +337,7 @@ export default function PublicEventPage() {
 
     const [event, setEvent] = useState<EventData | null>(null);
     const [attendeeCount, setAttendeeCount] = useState(0);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [canManage, setCanManage] = useState(false);
     const [teamRole, setTeamRole] = useState<"manager" | "check_in" | null>(null);
     const [loading, setLoading] = useState(true);
@@ -344,6 +349,7 @@ export default function PublicEventPage() {
     const [showModal, setShowModal] = useState(false);
     const [registered, setRegistered] = useState(false);
     const [registrationId, setRegistrationId] = useState<string | null>(null);
+    const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
 
     // Share dropdown
     const [showShare, setShowShare] = useState(false);
@@ -369,6 +375,7 @@ export default function PublicEventPage() {
             }
             if (accessRes.ok) {
                 const access = await accessRes.json();
+                setIsAuthenticated(Boolean(access.authenticated));
                 const isEventTeam = Boolean(access.is_event_team);
                 setCanManage(isEventTeam);
                 setTeamRole(access.is_check_in_staff ? "check_in" : isEventTeam ? "manager" : null);
@@ -380,18 +387,17 @@ export default function PublicEventPage() {
                 if (accountRegistration.registration) {
                     setRegistered(true);
                     setRegistrationId(accountRegistration.registration.id);
-                    try {
-                        localStorage.setItem(`registered_${slug}`, JSON.stringify({
-                            email: accountRegistration.registration.email,
-                            name: accountRegistration.registration.name,
-                            registrationId: accountRegistration.registration.id,
-                        }));
-                    } catch {}
-                    return;
+                    setRegisteredEmail(accountRegistration.registration.email || null);
+                } else if (!data.invitation_registration_id) {
+                    setRegistered(false);
+                    setRegistrationId(null);
+                    setRegisteredEmail(null);
                 }
+                // Signed-in accounts rely on the server record, never shared browser localStorage.
+                return;
             }
 
-            // Check if user already registered (from localStorage)
+            // Check if an anonymous guest already registered on this browser
             try {
                 const stored = localStorage.getItem(`registered_${slug}`);
                 if (stored) {
@@ -404,6 +410,7 @@ export default function PublicEventPage() {
                             if (regData.registration) {
                                 setRegistered(true);
                                 setRegistrationId(regData.registration.id);
+                                setRegisteredEmail(regData.registration.email || null);
                             }
                         }
                     }
@@ -632,7 +639,9 @@ export default function PublicEventPage() {
                                         <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
                                         <h4 className="text-lg font-semibold" style={{ color: theme.text }}>You&apos;re in!</h4>
                                         <p className="text-sm" style={{ color: theme.textMuted }}>
-                                            Your registration is saved. Open your ticket below.
+                                            {registeredEmail
+                                                ? `Registered as ${registeredEmail}. Open your ticket below.`
+                                                : "Your registration is saved. Open your ticket below."}
                                         </p>
                                         <div className="flex flex-col gap-2 pt-2">
                                             {registrationId && (
@@ -654,6 +663,14 @@ export default function PublicEventPage() {
                                                 <Calendar className="h-3.5 w-3.5" />
                                                 Add to Calendar
                                             </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowModal(true)}
+                                                className="pt-1 text-xs font-medium underline-offset-4 hover:underline"
+                                                style={{ color: theme.textMuted }}
+                                            >
+                                                Register another person
+                                            </button>
                                         </div>
                                     </div>
                                 ) : isPast ? (
@@ -786,11 +803,13 @@ export default function PublicEventPage() {
                 <RegistrationModal
                     event={event}
                     invitationToken={invitationToken}
+                    isAuthenticated={isAuthenticated}
                     onClose={() => setShowModal(false)}
-                    onSuccess={(regId) => {
+                    onSuccess={(regId, regEmail) => {
                         setShowModal(false);
                         setRegistered(true);
                         if (regId) setRegistrationId(regId);
+                        if (regEmail) setRegisteredEmail(regEmail);
                         if (!event.require_approval) setAttendeeCount((c) => c + 1);
                     }}
                 />
