@@ -7,12 +7,11 @@ import { format, formatDistanceToNow, isPast, differenceInHours } from "date-fns
 import { Users, UserCheck, Clock, QrCode, ArrowRight, Loader2, Check, TrendingUp, BarChart3, Calendar, MapPin, User, CheckCircle2, Plus, X, Mail, Search, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import type { WeddingDetails } from "@/lib/wedding-details";
 
-type InviteStats = { total: number; draft: number; awaiting: number; accepted: number; declined: number; checkedIn: number; totalPeople: number; acceptedPeople: number; awaitingPeople: number };
-type Invite = { id: string; email: string | null; name: string | null; status: string; party_size: number; sent_at: string; accepted_at: string | null };
+type InviteStats = { total: number; draft: number; awaiting: number; accepted: number; declined: number; checkedIn: number };
+type Invite = { id: string; email: string | null; name: string | null; status: string; sent_at: string; accepted_at: string | null };
 type Suggestion = { name: string; email: string; phone?: string; eventTitle: string; eventDate: string; guestCount: number };
-type DraftInvite = { id?: string; email: string; name: string; party_size: number };
+type DraftInvite = { id?: string; email: string; name: string };
 type PastEvent = { id: string; title: string; date: string };
 
 type Stats = {
@@ -41,7 +40,6 @@ type EventData = {
     slug: string;
     status: string;
     event_type: string;
-    wedding_details?: WeddingDetails;
     organizer?: {
         org_name?: string;
         name?: string;
@@ -58,7 +56,7 @@ export default function OverviewPage() {
     const [loading, setLoading] = useState(true);
 
     // Invites state
-    const [inviteStats, setInviteStats] = useState<InviteStats>({ total: 0, draft: 0, awaiting: 0, accepted: 0, declined: 0, checkedIn: 0, totalPeople: 0, acceptedPeople: 0, awaitingPeople: 0 });
+    const [inviteStats, setInviteStats] = useState<InviteStats>({ total: 0, draft: 0, awaiting: 0, accepted: 0, declined: 0, checkedIn: 0 });
     const [inviteResponses, setInviteResponses] = useState<Invite[]>([]);
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -67,7 +65,6 @@ export default function OverviewPage() {
     const [selectedEmails, setSelectedEmails] = useState<DraftInvite[]>([]);
     const [manualName, setManualName] = useState('');
     const [manualEmail, setManualEmail] = useState('');
-    const [manualPartySize, setManualPartySize] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
     const [sendingInvites, setSendingInvites] = useState(false);
 
@@ -113,7 +110,7 @@ export default function OverviewPage() {
         setSelectedEmails(prev => {
             const exists = prev.some(e => e.email === s.email);
             if (exists) return prev.filter(e => e.email !== s.email);
-            return [...prev, { email: s.email, name: s.name, party_size: 1 }];
+            return [...prev, { email: s.email, name: s.name }];
         });
     };
 
@@ -143,7 +140,6 @@ export default function OverviewPage() {
                 setSelectedEmails([]);
                 setManualName('');
                 setManualEmail('');
-                setManualPartySize(1);
                 await loadInvites();
             } else {
                 toast.error(data.error || 'Failed to send invites');
@@ -167,11 +163,9 @@ export default function OverviewPage() {
         setSelectedEmails((current) => [...current, {
             email,
             name: manualName.trim() || email.split("@")[0],
-            party_size: event?.event_type?.toLowerCase() === "wedding" ? manualPartySize : 1,
         }]);
         setManualName("");
         setManualEmail("");
-        setManualPartySize(1);
     };
 
     const filteredSuggestions = suggestions.filter(s =>
@@ -499,9 +493,7 @@ export default function OverviewPage() {
                     </div>
                     <button
                         onClick={() => {
-                            const isWedding = event?.event_type?.toLowerCase() === "wedding";
-                            setInviteTab(isWedding ? "emails" : "suggestions");
-                            if (isWedding) setSelectedEmails(inviteResponses.filter((invite) => invite.status === "draft").map((invite) => ({ id: invite.id, email: invite.email || "", name: invite.name || "", party_size: invite.party_size || 1 })));
+                            setInviteTab("suggestions");
                             setShowInviteModal(true);
                         }}
                         className="flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors shadow-sm"
@@ -521,7 +513,6 @@ export default function OverviewPage() {
                                     <span className="text-lg text-zinc-400 font-medium">/ {inviteStats.total}</span>
                                 </div>
                                 <p className="text-sm text-zinc-400 mt-0.5">Invites Accepted</p>
-                                {event?.event_type?.toLowerCase() === "wedding" && <p className="mt-1 text-xs font-semibold text-rose-500">{inviteStats.totalPeople} people across {inviteStats.total} invitations</p>}
                             </div>
                             <Link
                                 href={`/admin/events/${slug}/manage/guests`}
@@ -553,7 +544,6 @@ export default function OverviewPage() {
                                         <div className="min-w-0 flex-1">
                                             <span className="text-sm font-medium text-zinc-900">{inv.name || inv.email?.split('@')[0] || "Guest"}</span>
                                             <span className="text-xs text-zinc-400 ml-2">{inv.email}</span>
-                                            {event?.event_type?.toLowerCase() === "wedding" && <span className="ml-2 text-[10px] font-semibold text-rose-500">Admits {inv.party_size || 1}</span>}
                                         </div>
                                         <span className={cn(
                                             "rounded-full px-2 py-1 text-[9px] font-bold uppercase",
@@ -577,7 +567,7 @@ export default function OverviewPage() {
                     <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden">
                         {/* Header */}
                         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
-                            <div><h2 className="text-lg font-bold text-zinc-900">{event?.event_type?.toLowerCase() === "wedding" ? "Create wedding invitations" : "Invite Guests"}</h2>{event?.event_type?.toLowerCase() === "wedding" && <p className="mt-0.5 text-xs text-zinc-400">Create one card per household using one email address.</p>}</div>
+                            <div><h2 className="text-lg font-bold text-zinc-900">Invite Guests</h2></div>
                             <div className="flex items-center gap-3">
                                 {selectedEmails.length > 0 && (
                                     <span className="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">
@@ -702,26 +692,21 @@ export default function OverviewPage() {
                                 ) : (
                                     /* Enter Emails tab */
                                     <div className="flex-1 overflow-y-auto p-5">
-                                        <p className="text-xs font-semibold text-zinc-600">Create one invitation</p>
+                                        <p className="text-xs font-semibold text-zinc-600">Add a guest to invite</p>
                                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                            <input value={manualName} onChange={(event) => setManualName(event.target.value)} placeholder={event?.event_type?.toLowerCase() === "wedding" ? "Names on invitation" : "Guest name"} className="rounded-xl border border-zinc-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-300" />
+                                            <input value={manualName} onChange={(event) => setManualName(event.target.value)} placeholder="Guest name" className="rounded-xl border border-zinc-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-300" />
                                             <input type="email" value={manualEmail} onChange={(event) => setManualEmail(event.target.value)} placeholder="Email address" className="rounded-xl border border-zinc-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-300" />
                                         </div>
                                         <div className="mt-3 flex items-end gap-3">
-                                            {event?.event_type?.toLowerCase() === "wedding" && <label className="text-xs font-semibold text-zinc-500">This invitation admits
-                                                <select value={manualPartySize} onChange={(event) => setManualPartySize(Number(event.target.value))} className="mt-1 block rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-700">
-                                                    {Array.from({ length: 20 }, (_, index) => index + 1).map((size) => <option key={size} value={size}>{size} {size === 1 ? "person" : "people"}</option>)}
-                                                </select>
-                                            </label>}
                                             <button type="button" onClick={addManualInvite} className="rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-bold text-white">Add invitation</button>
                                         </div>
                                         {selectedEmails.length > 0 && <div className="mt-5 space-y-2 border-t border-zinc-100 pt-4">
                                             <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Invitations ready</p>
                                             {selectedEmails.map((entry) => <div key={entry.email} className="flex items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2.5">
-                                                <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-zinc-700">{event?.wedding_details?.hosts || event?.title} invite {entry.name}</p><input type="email" value={entry.email} onChange={(event) => setSelectedEmails((current) => current.map((item) => item.id === entry.id && item.name === entry.name ? { ...item, email: event.target.value } : item))} placeholder="Add one household email" className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-600 outline-none focus:border-indigo-300" /></div>
-                                                {event?.event_type?.toLowerCase() === "wedding" && <select value={entry.party_size} onChange={(event) => setSelectedEmails((current) => current.map((item) => item.email === entry.email ? { ...item, party_size: Number(event.target.value) } : item))} className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs">
-                                                    {Array.from({ length: 20 }, (_, index) => index + 1).map((size) => <option key={size} value={size}>Admits {size}</option>)}
-                                                </select>}
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-sm font-semibold text-zinc-700">{entry.name}</p>
+                                                    <p className="truncate text-xs text-zinc-400">{entry.email}</p>
+                                                </div>
                                                 <button type="button" onClick={() => setSelectedEmails((current) => current.filter((item) => item.email !== entry.email))} className="text-zinc-300 hover:text-red-500"><X className="h-4 w-4" /></button>
                                             </div>)}
                                         </div>}
@@ -732,7 +717,7 @@ export default function OverviewPage() {
 
                         {/* Footer */}
                         <div className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-t border-zinc-100 bg-zinc-50/50">
-                            <p className="mr-auto text-xs font-semibold text-zinc-500">{selectedEmails.length} invitation{selectedEmails.length === 1 ? "" : "s"} · {selectedEmails.reduce((total, entry) => total + entry.party_size, 0)} people</p>
+                            <p className="mr-auto text-xs font-semibold text-zinc-500">{selectedEmails.length} invitation{selectedEmails.length === 1 ? "" : "s"}</p>
                             <button
                                 onClick={() => { setShowInviteModal(false); setSelectedEmails([]); setManualName(''); setManualEmail(''); }}
                                 className="px-4 py-2.5 text-sm font-medium text-zinc-500 hover:text-zinc-700 transition-colors"

@@ -27,7 +27,7 @@ export async function POST(request: Request) {
         const waSenderEndpoint = process.env.WASENDER_API_ENDPOINT || "https://api.wasender.com/send";
         const waSenderToken = process.env.WASENDER_API_TOKEN;
 
-        const message = `Welcome to Christex Foundation! Your verification code is: ${otpCode}. Please do not share this code with anyone.`;
+        const message = `Welcome to Radius! Your verification code is: ${otpCode}. Please do not share this code with anyone.`;
 
         // Send the WhatsApp message via WASender
         if (waSenderToken) {

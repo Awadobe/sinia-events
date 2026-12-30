@@ -131,7 +131,7 @@ export async function GET(req: NextRequest) {
                                     fontWeight: 800,
                                 }}
                             >
-                                CF
+                                R
                             </div>
                             <div
                                 style={{
@@ -140,7 +140,7 @@ export async function GET(req: NextRequest) {
                                     color: '#e4e4e7',
                                 }}
                             >
-                                Radius by Christex Foundation
+                                Radius
                             </div>
                         </div>
                     </div>

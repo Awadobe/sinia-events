@@ -34,11 +34,6 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { RegistrationFieldBuilder } from "@/components/registration-field-builder";
 import type { RegistrationField } from "@/lib/registration-fields";
-import { WeddingDetailsEditor } from "@/components/wedding-details-editor";
-import { WeddingInvitationPreview } from "@/components/wedding-invitation-preview";
-import { WeddingGuestListBuilder } from "@/components/wedding-guest-list-builder";
-import type { WeddingInvitationDraft } from "@/lib/wedding-invitations";
-import { emptyWeddingDetails, type WeddingDetails } from "@/lib/wedding-details";
 
 /* ───── Event Categories with Default Covers ───── */
 const EVENT_CATEGORIES = [
@@ -49,7 +44,6 @@ const EVENT_CATEGORIES = [
     { id: "Meetup", label: "Meetup", cover: "/covers/meetup.png", emoji: "🤝" },
     { id: "Conference", label: "Conference", cover: "/covers/conference.png", emoji: "🎤" },
     { id: "Webinar", label: "Webinar", cover: "/covers/webinar.png", emoji: "💻" },
-    { id: "Wedding", label: "Wedding", cover: null, emoji: "💍" },
 ];
 
 /* ───── Theme Options ───── */
@@ -221,8 +215,6 @@ export default function CreateEventPage() {
     const [startTime, setStartTime] = useState("16:00");
     const [endTime, setEndTime] = useState("17:00");
     const [registrationFields, setRegistrationFields] = useState<RegistrationField[]>([]);
-    const [weddingDetails, setWeddingDetails] = useState<WeddingDetails>(emptyWeddingDetails);
-    const [weddingInvitations, setWeddingInvitations] = useState<WeddingInvitationDraft[]>([]);
 
     useEffect(() => {
         fetch("/api/hosts")
@@ -279,8 +271,6 @@ export default function CreateEventPage() {
             require_approval: formData.require_approval,
             visibility: formData.visibility,
             registration_fields: registrationFields,
-            wedding_details: weddingDetails,
-            wedding_invitations: weddingInvitations,
             host_id: selectedHostId,
         };
         const submitData = new FormData();
@@ -301,8 +291,6 @@ export default function CreateEventPage() {
             setSubmitSuccess(false); setFormData(initialFormData);
             setCoverImage(null); setCoverFile(null); setCoverSource(null);
             setRegistrationFields([]);
-            setWeddingDetails(emptyWeddingDetails);
-            setWeddingInvitations([]);
             const selectedHost = hosts.find((host) => host.id === selectedHostId);
             router.push(selectedHost
                 ? `/hosts/${selectedHost.slug}/events/${result.event.public_slug}`
@@ -331,23 +319,12 @@ export default function CreateEventPage() {
                                 {coverImage ? (
                                     <div className="group relative aspect-[4/5]">
                                         <Image src={coverImage} alt="Event cover" fill className="object-cover" unoptimized={coverSource === "upload"} />
-                                        {activeCategory.id === "Wedding" && weddingDetails.invitation_design.image_mode === "photo" && <div className="absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-black/75 via-black/10 to-transparent p-8 pb-20 text-center text-white">
-                                            <p className="text-[10px] font-bold uppercase tracking-[0.25em]">Wedding invitation</p>
-                                            <p className="mt-2 font-serif text-3xl italic">{weddingDetails.hosts || "Type the couple’s names"}</p>
-                                        </div>}
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end">
                                             <div className="flex w-full gap-2 p-4">
                                                 <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 rounded-xl bg-white/20 backdrop-blur-md text-white text-sm font-medium py-2.5 px-4 hover:bg-white/30 transition-colors flex items-center justify-center gap-2"><Upload className="h-3.5 w-3.5" /> Change</button>
                                                 <button type="button" onClick={removeCover} className="rounded-xl bg-white/20 backdrop-blur-md text-white py-2.5 px-3 hover:bg-white/30 transition-colors"><X className="h-3.5 w-3.5" /></button>
                                             </div>
                                         </div>
-                                    </div>
-                                ) : activeCategory.id === "Wedding" ? (
-                                    <div className="relative aspect-[4/5]">
-                                        <WeddingInvitationPreview title={weddingDetails.hosts} details={weddingDetails} />
-                                        <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-4 py-2 text-xs font-semibold text-zinc-700 shadow-md backdrop-blur">
-                                            Upload your own design
-                                        </button>
                                     </div>
                                 ) : (
                                     <button type="button" onClick={() => fileInputRef.current?.click()} className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 transition-colors hover:opacity-70" style={theme.textMuted}>
@@ -442,7 +419,7 @@ export default function CreateEventPage() {
                             </div>
 
                             <div>
-                                <input id="title" type="text" placeholder={formData.event_type === "Wedding" ? "Names of the couple" : "Event Name"} value={formData.title} onChange={(e) => updateField("title", e.target.value)} className="w-full border-none bg-transparent text-3xl sm:text-4xl font-semibold tracking-tight outline-none transition-colors duration-300" style={{ color: theme.palette.text, lineHeight: 1.2, caretColor: theme.palette.accent }} />
+                                <input id="title" type="text" placeholder="Event Name" value={formData.title} onChange={(e) => updateField("title", e.target.value)} className="w-full border-none bg-transparent text-3xl sm:text-4xl font-semibold tracking-tight outline-none transition-colors duration-300" style={{ color: theme.palette.text, lineHeight: 1.2, caretColor: theme.palette.accent }} />
                                 {eventUrlPreview && (
                                     <div className="mt-2 text-xs" style={theme.textMuted}>
                                         <span>Your event link: </span>
@@ -482,9 +459,6 @@ export default function CreateEventPage() {
                             <div className="rounded-2xl shadow-sm px-5 py-4 transition-colors duration-300" style={{ ...theme.cardStyle, borderWidth: "1px", borderStyle: "solid" }}>
                                 <textarea id="description" placeholder="Add a description... Tell people what your event is about" rows={4} value={formData.description} onChange={(e) => updateField("description", e.target.value)} className="w-full border-none bg-transparent text-sm font-normal resize-none outline-none leading-relaxed" style={{ color: theme.palette.text, caretColor: theme.palette.accent }} />
                             </div>
-
-                            {formData.event_type === "Wedding" && <WeddingDetailsEditor value={weddingDetails} onChange={setWeddingDetails} />}
-                            {formData.event_type === "Wedding" && <WeddingGuestListBuilder invitations={weddingInvitations} onChange={setWeddingInvitations} capacity={formData.max_attendees} />}
 
                             <RegistrationFieldBuilder fields={registrationFields} onChange={setRegistrationFields} />
 

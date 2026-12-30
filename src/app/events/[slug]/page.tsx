@@ -8,7 +8,6 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { RegistrationAnswers, RegistrationField } from "@/lib/registration-fields";
-import { sanitizeWeddingDetails, type WeddingDetails } from "@/lib/wedding-details";
 
 import { resolveTheme } from "@/lib/theme";
 import {
@@ -60,7 +59,6 @@ type EventData = {
     theme_mode: string;
     require_approval: boolean;
     registration_fields: RegistrationField[];
-    wedding_details: WeddingDetails | null;
     organizer: OrganizerData | null;
     host: HostData | null;
 };
@@ -463,24 +461,12 @@ export default function PublicEventPage() {
         ? "GMT (Sierra Leone)"
         : resolvedTimeZone.split("/").pop()?.replace(/_/g, " ") || "GMT";
 
-    const baseTheme = resolveTheme({
+    const theme = resolveTheme({
         color: event.theme_color,
         style: event.theme_style,
         font: event.theme_font,
         mode: event.theme_mode,
     });
-    const weddingDesign = event.event_type?.toLowerCase() === "wedding"
-        ? sanitizeWeddingDetails(event.wedding_details).invitation_design
-        : null;
-    const theme = weddingDesign ? {
-        ...baseTheme,
-        pageBackground: weddingDesign.background,
-        headerBackground: `${weddingDesign.background}ee`,
-        primary: weddingDesign.accent,
-        text: weddingDesign.text,
-        textMuted: `${weddingDesign.text}aa`,
-        cardBorder: `${weddingDesign.accent}30`,
-    } : baseTheme;
 
     return (
         <div className="min-h-screen" style={{ background: theme.pageBackground, fontFamily: theme.fontFamily }}>
@@ -755,24 +741,6 @@ export default function PublicEventPage() {
                                 </p>
                             </div>
                         )}
-
-                        {event.event_type?.toLowerCase() === "wedding" && (() => {
-                            const wedding = sanitizeWeddingDetails(event.wedding_details);
-                            if (!wedding.hosts && !wedding.invitation_message && !wedding.dress_code && !wedding.directions && !wedding.ceremony.enabled && !wedding.reception.enabled) return null;
-                            return <section className="rounded-2xl border p-5" style={{ borderColor: theme.isDark ? "rgba(255,255,255,0.1)" : "#ffe4e6", backgroundColor: theme.isDark ? "rgba(255,255,255,0.04)" : "#fff7f8" }}>
-                                <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: theme.textMuted }}>Wedding details</p>
-                                {wedding.hosts && <h2 className="mt-2 text-xl font-semibold" style={{ color: theme.text }}>{wedding.hosts}</h2>}
-                                {wedding.invitation_message && <p className="mt-3 whitespace-pre-line text-sm italic leading-relaxed" style={{ color: theme.textMuted }}>{wedding.invitation_message}</p>}
-                                <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2" style={{ color: theme.textMuted }}>
-                                    {wedding.dress_code && <p><strong style={{ color: theme.text }}>Dress code</strong><br />{wedding.dress_code}</p>}
-                                    {wedding.directions && <p className="whitespace-pre-line"><strong style={{ color: theme.text }}>Directions</strong><br />{wedding.directions}</p>}
-                                </div>
-                                {(wedding.ceremony.enabled || wedding.reception.enabled) && <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2" style={{ borderColor: theme.isDark ? "rgba(255,255,255,0.08)" : "#ffe4e6" }}>
-                                    {wedding.ceremony.enabled && <p className="text-sm" style={{ color: theme.textMuted }}><strong style={{ color: theme.text }}>Ceremony</strong><br />{[wedding.ceremony.time, wedding.ceremony.location].filter(Boolean).join(" · ")}</p>}
-                                    {wedding.reception.enabled && <p className="text-sm" style={{ color: theme.textMuted }}><strong style={{ color: theme.text }}>Reception</strong><br />{[wedding.reception.time, wedding.reception.location].filter(Boolean).join(" · ")}</p>}
-                                </div>}
-                            </section>;
-                        })()}
 
                         {/* Tag */}
                         {event.event_type && (

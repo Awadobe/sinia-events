@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findAvailableSlug, slugify } from '@/lib/slugs';
 import { sendNewHostEventEmail } from '@/lib/email';
 import { sanitizeRegistrationFields } from '@/lib/registration-fields';
-import { sanitizeWeddingDetails } from '@/lib/wedding-details';
-import { sanitizeWeddingInvitations } from '@/lib/wedding-invitations';
 export const dynamic = 'force-dynamic';
 
 const supabaseAdmin = createClient(
@@ -30,20 +28,18 @@ export async function POST(req: NextRequest) {
         }
 
         const rawPayload = JSON.parse(payloadJson);
-        const weddingInvitations = sanitizeWeddingInvitations(rawPayload.wedding_invitations);
         const allowedFields = [
             'title', 'description', 'event_type', 'date', 'end_date',
             'location', 'is_virtual', 'virtual_link', 'image_url',
             'max_attendees', 'status', 'slug', 'theme_style', 'theme_color',
             'theme_font', 'theme_mode', 'require_approval', 'visibility',
-            'registration_fields', 'host_id', 'wedding_details',
+            'registration_fields', 'host_id',
         ];
         const payload: Record<string, unknown> = {};
         for (const field of allowedFields) {
             if (field in rawPayload) payload[field] = rawPayload[field];
         }
         payload.registration_fields = sanitizeRegistrationFields(payload.registration_fields);
-        payload.wedding_details = sanitizeWeddingDetails(payload.wedding_details);
         if (typeof payload.visibility !== 'string' || !['public', 'unlisted', 'invite_only'].includes(payload.visibility)) payload.visibility = 'public';
         if (typeof payload.status !== 'string' || !['draft', 'published'].includes(payload.status)) payload.status = 'draft';
 
@@ -148,21 +144,6 @@ export async function POST(req: NextRequest) {
         if (error) {
             console.error('❌ DB insert error:', error);
             return NextResponse.json({ error: error.message, code: error.code }, { status: 500 });
-        }
-
-        if (data.event_type?.toLowerCase() === 'wedding' && weddingInvitations.length > 0) {
-            const { error: invitationsError } = await supabaseAdmin.from('invites').insert(weddingInvitations.map((invitation) => ({
-                id: invitation.id,
-                event_id: data.id,
-                name: invitation.name,
-                email: invitation.email || null,
-                party_size: invitation.party_size,
-                status: 'draft',
-            })));
-            if (invitationsError) {
-                await supabaseAdmin.from('events').delete().eq('id', data.id);
-                return NextResponse.json({ error: `Could not save wedding invitations: ${invitationsError.message}` }, { status: 500 });
-            }
         }
 
         if (data.status === 'published' && data.visibility === 'public') {

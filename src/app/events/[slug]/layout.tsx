@@ -68,7 +68,7 @@ export async function generateMetadata(
 
     const description = event.description
         ? (event.description.length > 150 ? event.description.substring(0, 147) + '...' : event.description)
-        : `Join us for ${event.title} hosted by Christex Foundation`;
+        : `Join us for ${event.title} on Radius`;
 
     return {
         title: `${event.title} | Radius`,

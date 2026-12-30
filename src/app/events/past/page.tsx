@@ -53,13 +53,15 @@ export default async function PastEventsPage() {
             Radius
           </Link>
           <div className="flex items-center gap-4 sm:gap-6">
-            <div className="hidden md:flex text-xs font-semibold uppercase tracking-widest text-zinc-400">
-              By Christex Foundation
-            </div>
-            
+            <Link
+              href="/organizations"
+              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
+            >
+              Organizations
+            </Link>
             {user ? (
-              <Link href={isAdmin ? "/admin/events" : "/profile"} className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
-                {isAdmin ? "Admin" : "My Profile"}
+              <Link href={isAdmin ? "/organizer" : "/profile"} className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
+                {isAdmin ? "Dashboard" : "My Profile"}
               </Link>
             ) : (
               <Link href="/login" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
@@ -215,14 +217,14 @@ export default async function PastEventsPage() {
         <div className="mx-auto max-w-6xl px-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-lg bg-zinc-900 flex items-center justify-center text-white text-[10px] font-bold">
-              CF
+              R
             </div>
             <span className="text-sm font-semibold text-zinc-900">
-              Christex Foundation
+              Radius
             </span>
           </div>
           <p className="text-xs text-zinc-400">
-            Empowering the next generation of tech leaders in Sierra Leone.
+            Everything you need to bring people together.
           </p>
         </div>
       </footer>

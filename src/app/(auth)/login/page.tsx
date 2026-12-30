@@ -117,7 +117,7 @@ export default function UserLoginPage() {
                 
                 <div className="relative z-10">
                     <div className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
-                        Powered by Christex Foundation
+                        Radius Events Platform
                     </div>
                 </div>
             </div>

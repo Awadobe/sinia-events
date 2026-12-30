@@ -15,9 +15,9 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Radius — Christex Foundation",
+  title: "Radius — Events & Communities",
   description:
-    "Discover and register for bootcamps, workshops, hackathons, and meetups hosted by Christex Foundation.",
+    "Discover, host, and manage events, workshops, bootcamps, hackathons, and community gatherings on Radius.",
 };
 
 export default function RootLayout({

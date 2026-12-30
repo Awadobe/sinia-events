@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
-import { Building2, Calendar, CheckCircle2, Clock, Heart, MapPin, ArrowRight, Search, Sparkles, TicketCheck, Users } from "lucide-react";
+import { Calendar, Clock, Lock, MapPin, ArrowRight, Search, Sparkles, TicketCheck } from "lucide-react";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { EventsGrid } from "@/components/events-grid";
@@ -91,21 +91,11 @@ export default async function HomePage() {
             Radius
           </Link>
           <div className="flex items-center gap-4 sm:gap-6">
-            <div className="hidden 2xl:flex text-xs font-semibold uppercase tracking-widest text-zinc-400">
-              By Christex Foundation
-            </div>
-
             <Link
               href="/organizations"
               className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
             >
               Organizations
-            </Link>
-            <Link
-              href="/venues"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
-            >
-              Venues
             </Link>
             <a
               href="#upcoming-events"
@@ -180,12 +170,12 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           {/* Left: Text + CTAs */}
           <div className="max-w-xl">
-            <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-orange-600">Events, invitations and venues</p>
+            <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-orange-600">Events &amp; Communities</p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-zinc-900 leading-[1.1]">
               Everything you need to bring people together.
             </h1>
             <p className="mt-6 text-lg text-zinc-500 max-w-xl leading-relaxed">
-              Discover events, create memorable experiences, send private invitations, and find the right venue—all in one place.
+              Discover events, host memorable experiences, send private invitations, and manage attendance—all in one place.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
@@ -203,9 +193,6 @@ export default async function HomePage() {
                 Create an event
               </Link>
             </div>
-            <Link href="/venues" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-zinc-500 transition hover:text-orange-600">
-              Looking for a place to host it? Find a venue <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
 
           {/* Right: Decorative Illustration (CSS-based floating cards) */}
@@ -240,7 +227,7 @@ export default async function HomePage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="h-8 w-8 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600 text-xs font-bold">22</div>
-                    <div className="text-xs text-zinc-600 font-medium">Wedding</div>
+                    <div className="text-xs text-zinc-600 font-medium">Meetup</div>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="h-8 w-8 rounded-lg bg-sky-100 flex items-center justify-center text-sky-600 text-xs font-bold">28</div>
@@ -307,10 +294,10 @@ export default async function HomePage() {
               <Link href="/events/new" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-800">Create an event <ArrowRight className="h-3.5 w-3.5" /></Link>
             </article>
             <article className="rounded-[24px] border border-zinc-200 bg-[#faf9f7] p-7">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-700"><Heart className="h-5 w-5" /></span>
-              <h3 className="mt-6 text-xl font-semibold text-zinc-900">Plan private occasions</h3>
-              <p className="mt-3 text-sm leading-6 text-zinc-500">Create guest-only weddings and celebrations, personalize invitations, manage households, and issue secure QR tickets.</p>
-              <Link href="/events/new" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-800">Plan a private occasion <ArrowRight className="h-3.5 w-3.5" /></Link>
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Lock className="h-5 w-5" /></span>
+              <h3 className="mt-6 text-xl font-semibold text-zinc-900">Run invite-only events</h3>
+              <p className="mt-3 text-sm leading-6 text-zinc-500">Host private or unlisted gatherings, send personal email invitations, track RSVPs, and issue secure QR tickets.</p>
+              <Link href="/events/new" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-800">Host a private event <ArrowRight className="h-3.5 w-3.5" /></Link>
             </article>
           </div>
         </div>
@@ -419,36 +406,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="bg-[#173f41] text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 sm:py-24 lg:grid-cols-[1fr_0.9fr] lg:items-center">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ffb49f]">Find the setting for the moment</p>
-            <h2 className="mt-3 text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">Your event and its venue can start in the same place.</h2>
-            <p className="mt-5 max-w-xl text-base leading-7 text-white/65">Compare approved spaces, understand their facilities and capacity, check honest date information, and send an enquiry without creating an account.</p>
-            <Link href="/venues" className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#ff5e36] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#ff7654]">
-              Find a venue <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              [Building2, "Approved venue profiles", "See photographs, spaces, facilities, rules and packages."],
-              [Calendar, "Clear date status", "Know whether a date is open, blocked, booked or needs confirmation."],
-              [Users, "Guest capacity", "Compare spaces based on the size and setup of your occasion."],
-              [CheckCircle2, "Approval before booking", "The venue confirms your request before anything is treated as reserved."],
-            ].map(([Icon, title, description]) => {
-              const CardIcon = Icon as typeof Building2;
-              return (
-                <article key={String(title)} className="rounded-[20px] border border-white/10 bg-white/[0.06] p-5">
-                  <CardIcon className="h-5 w-5 text-[#ffb49f]" />
-                  <h3 className="mt-4 text-sm font-semibold">{String(title)}</h3>
-                  <p className="mt-2 text-xs leading-5 text-white/55">{String(description)}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
       <section className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <div className="grid gap-8 rounded-[28px] border border-zinc-200 bg-white p-8 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
@@ -465,14 +422,13 @@ export default async function HomePage() {
       {/* Footer */}
       <footer className="border-t border-black/5 bg-white py-12">
         <div className="mx-auto max-w-6xl px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div className="h-7 w-7 rounded-lg bg-zinc-900 flex items-center justify-center text-white text-[10px] font-bold">R</div>
-            <div><span className="block text-sm font-semibold text-zinc-900">Radius</span><span className="text-[10px] uppercase tracking-wider text-zinc-400">By Christex Foundation</span></div>
+            <span className="text-sm font-semibold text-zinc-900">Radius</span>
           </div>
           <nav className="flex flex-wrap justify-center gap-5 text-xs font-medium text-zinc-500">
             <a href="#upcoming-events">Events</a>
             <Link href="/organizations">Organizations</Link>
-            <Link href="/venues">Find a venue</Link>
             <Link href="/events/new">Create an event</Link>
           </nav>
         </div>

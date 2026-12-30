@@ -2,7 +2,6 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendInviteEmail } from '@/lib/email';
 import { requireEventManager } from '@/lib/auth';
-import { sanitizeWeddingDetails } from '@/lib/wedding-details';
 
 export const dynamic = 'force-dynamic';
 
@@ -159,7 +158,7 @@ export async function POST(
         // Get event
         const { data: event, error: eventError } = await supabaseAdmin
             .from('events')
-            .select('id, title, date, location, slug, event_type, wedding_details, host:hosts(name)')
+            .select('id, title, date, location, slug, event_type, host:hosts(name)')
             .eq('slug', slug)
             .single();
 
@@ -169,14 +168,12 @@ export async function POST(
 
         const eventHost = Array.isArray(event.host) ? event.host[0] : event.host;
         const organizerName = (eventHost as { name?: string } | null)?.name || 'the host';
-        const weddingDetails = sanitizeWeddingDetails(event.wedding_details);
 
         const results = { sent: 0, skipped: 0, errors: 0 };
 
         for (const entry of emails) {
             const email = entry.email?.trim().toLowerCase();
             if (!email) continue;
-            const partySize = Math.min(20, Math.max(1, Number.parseInt(String(entry.party_size || 1), 10) || 1));
             const draftId = typeof entry.id === 'string' ? entry.id : null;
 
             // Check if already invited
@@ -211,7 +208,7 @@ export async function POST(
                 name: entry.name || null,
                 status: 'sent',
                 sent_at: new Date().toISOString(),
-                party_size: event.event_type?.toLowerCase() === 'wedding' ? Math.min(20, partySize) : 1,
+                party_size: 1,
             };
             const inviteMutation = draftId
                 ? supabaseAdmin.from('invites').update(invitePayload).eq('id', draftId).eq('event_id', event.id).eq('status', 'draft')
@@ -234,11 +231,6 @@ export async function POST(
                 eventSlug: event.slug,
                 organizerName,
                 invitationToken: insertedInvite.invitation_token,
-                eventType: event.event_type,
-                weddingHosts: weddingDetails.hosts,
-                weddingMessage: weddingDetails.invitation_message,
-                partySize: event.event_type?.toLowerCase() === 'wedding' ? partySize : 1,
-                weddingAccent: weddingDetails.invitation_design.accent,
             });
 
             if (emailResult.success) {

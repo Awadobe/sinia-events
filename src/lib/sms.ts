@@ -66,7 +66,7 @@ export async function notifySubscribersOfNewEvent(eventTitle: string, _eventUrl:
     for (const sub of subscribers ) {
         await sendSmsNotification(
             sub.phone, 
-            `New Event from Christex Foundation! ${eventTitle}. Register here: ${eventUrl}`
+            `New Event on Radius! ${eventTitle}. Register here: ${eventUrl}`
         );
     }
     */

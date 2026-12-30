@@ -16,14 +16,12 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import QRCode from "qrcode";
-import type { WeddingDetails } from "@/lib/wedding-details";
 
 /* ─────────────── types ─────────────── */
 interface EventData {
     id: string;
     title: string;
     event_type?: string;
-    wedding_details?: WeddingDetails | null;
     slug: string;
     date: string;
     end_date?: string;
@@ -67,7 +65,6 @@ export default function TicketPage() {
     const [event, setEvent] = useState<EventData | null>(null);
     const [registration, setRegistration] = useState<RegistrationData | null>(null);
     const [qrDataUrl, setQrDataUrl] = useState<string>("");
-    const [partySize, setPartySize] = useState(1);
     const [error, setError] = useState<string>("");
 
     useEffect(() => {
@@ -85,7 +82,6 @@ export default function TicketPage() {
                 if (!evRes.ok) { setError("Event not found."); setLoading(false); return; }
                 const evData = await evRes.json();
                 setEvent(evData.event);
-                setPartySize(evData.invitation_party_size || 1);
 
                 // Fetch only the ticket referenced by this private registration ID.
                 const regRes = await fetch(`/api/events/${slug}/registration?id=${encodeURIComponent(ticketId)}&t=${Date.now()}`);
@@ -124,7 +120,6 @@ export default function TicketPage() {
     }, [slug, regId, invitationToken]);
 
     const accent = COLORS[event?.theme_color || "zinc"] || "#18181b";
-    const isWeddingParty = event?.event_type?.toLowerCase() === "wedding" && partySize > 1;
 
     /* ─── Loading ─── */
     if (loading) {
@@ -251,7 +246,6 @@ export default function TicketPage() {
                                 <p className="text-xs text-zinc-400 mt-3">
                                     Ticket ID: <span className="font-mono text-zinc-500">{registration.id.slice(0, 8)}</span>
                                 </p>
-                                {isWeddingParty && <p className="mt-2 text-xs font-semibold text-rose-500">This invitation admits {partySize} people.</p>}
                             </>
                         )}
                     </div>

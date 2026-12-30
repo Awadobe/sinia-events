@@ -33,11 +33,6 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { RegistrationFieldBuilder } from "@/components/registration-field-builder";
 import type { RegistrationField } from "@/lib/registration-fields";
-import { WeddingDetailsEditor } from "@/components/wedding-details-editor";
-import { WeddingInvitationPreview } from "@/components/wedding-invitation-preview";
-import { WeddingGuestListBuilder } from "@/components/wedding-guest-list-builder";
-import { sanitizeWeddingInvitations, type WeddingInvitationDraft } from "@/lib/wedding-invitations";
-import { emptyWeddingDetails, sanitizeWeddingDetails, type WeddingDetails } from "@/lib/wedding-details";
 
 /* ───── Theme Options ───── */
 const THEME_COLORS = [
@@ -121,8 +116,6 @@ export default function EditTabPage() {
     const [themeMode, setThemeMode] = useState("light");
     const [showTheme, setShowTheme] = useState(false);
     const [registrationFields, setRegistrationFields] = useState<RegistrationField[]>([]);
-    const [weddingDetails, setWeddingDetails] = useState<WeddingDetails>(emptyWeddingDetails);
-    const [weddingInvitations, setWeddingInvitations] = useState<WeddingInvitationDraft[]>([]);
 
     useEffect(() => {
         async function load() {
@@ -154,14 +147,6 @@ export default function EditTabPage() {
             setThemeFont(event.theme_font || "standard");
             setThemeMode(event.theme_mode || "light");
             setRegistrationFields(Array.isArray(event.registration_fields) ? event.registration_fields : []);
-            setWeddingDetails(sanitizeWeddingDetails(event.wedding_details));
-            if (event.event_type?.toLowerCase() === "wedding") {
-                const inviteResponse = await fetch(`/api/events/${slug}/invites`);
-                if (inviteResponse.ok) {
-                    const inviteResult = await inviteResponse.json();
-                    setWeddingInvitations(sanitizeWeddingInvitations((inviteResult.invites || []).filter((invitation: { status: string }) => invitation.status === "draft")));
-                }
-            }
             setLoading(false);
         }
         load();
@@ -239,8 +224,6 @@ export default function EditTabPage() {
             theme_font: themeFont,
             theme_mode: themeMode,
             registration_fields: registrationFields,
-            wedding_details: weddingDetails,
-            wedding_invitations: weddingInvitations,
         };
 
         const res = await fetch(`/api/events/${slug}`, {
@@ -286,10 +269,6 @@ export default function EditTabPage() {
                         {coverImage ? (
                             <div className="group relative aspect-[4/5]">
                                 <Image src={coverImage} alt="Event cover" fill className="object-cover" unoptimized />
-                                {eventType.trim().toLowerCase() === "wedding" && weddingDetails.invitation_design.image_mode === "photo" && <div className="absolute inset-0 flex flex-col items-center justify-end bg-gradient-to-t from-black/75 via-black/10 to-transparent p-8 pb-20 text-center text-white">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.25em]">Wedding invitation</p>
-                                    <p className="mt-2 font-serif text-3xl italic">{weddingDetails.hosts || "Type the couple’s names"}</p>
-                                </div>}
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end">
                                     <div className="flex w-full gap-2 p-4">
                                         <button type="button" onClick={() => fileInputRef.current?.click()} className="flex-1 rounded-xl bg-white/20 backdrop-blur-md text-white text-sm font-medium py-2.5 px-4 hover:bg-white/30 transition-colors flex items-center justify-center gap-2">
@@ -297,13 +276,6 @@ export default function EditTabPage() {
                                         </button>
                                     </div>
                                 </div>
-                            </div>
-                        ) : eventType.trim().toLowerCase() === "wedding" ? (
-                            <div className="relative aspect-[4/5]">
-                                <WeddingInvitationPreview title={weddingDetails.hosts} details={weddingDetails} />
-                                <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/90 px-4 py-2 text-xs font-semibold text-zinc-700 shadow-md backdrop-blur">
-                                    Upload your own design
-                                </button>
                             </div>
                         ) : (
                             <button type="button" onClick={() => fileInputRef.current?.click()} className="flex aspect-[4/5] w-full flex-col items-center justify-center gap-3 text-zinc-300 hover:text-zinc-500 transition-colors">
@@ -513,9 +485,6 @@ export default function EditTabPage() {
                     <div className="rounded-2xl border border-black/5 bg-white shadow-sm px-5 py-4">
                         <Textarea placeholder="Add a description..." rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className="border-none bg-transparent px-0 text-sm font-normal resize-none focus-visible:ring-0 placeholder:text-zinc-300 min-h-0 py-0 leading-relaxed" />
                     </div>
-
-                    {eventType.trim().toLowerCase() === "wedding" && <WeddingDetailsEditor value={weddingDetails} onChange={setWeddingDetails} />}
-                    {eventType.trim().toLowerCase() === "wedding" && <WeddingGuestListBuilder invitations={weddingInvitations} onChange={setWeddingInvitations} capacity={maxAttendees} />}
 
                     <RegistrationFieldBuilder fields={registrationFields} onChange={setRegistrationFields} />
 
