@@ -48,7 +48,10 @@ export default function ManageEventLayout({
 
     useEffect(() => {
         async function load() {
-            const [res, accessRes] = await Promise.all([fetch(`/api/events/${slug}`), fetch(`/api/events/${slug}/access`)]);
+            const [res, accessRes] = await Promise.all([
+                fetch(`/api/events/${slug}`),
+                fetch(`/api/events/${slug}/access`),
+            ]);
             if (res.ok) {
                 const { event } = await res.json();
                 setEvent(event);
@@ -56,17 +59,23 @@ export default function ManageEventLayout({
             if (accessRes.ok) {
                 const access = await accessRes.json();
                 setCheckInOnly(Boolean(access.is_check_in_staff));
-                setCanManageTeam(Boolean(access.can_manage_team ?? (access.is_owner || access.is_co_host || access.is_admin)));
+                setCanManageTeam(
+                    Boolean(
+                        access.can_manage_team ??
+                            (access.is_owner || access.is_co_host || access.is_admin)
+                    )
+                );
             }
             setLoading(false);
         }
         load();
     }, [slug]);
 
-    const activeTab = TABS.find(t => pathname.includes(`/manage/${t.href}`))?.id || "overview";
-    const publicEventPath = event?.host?.slug && event.public_slug
-        ? `/hosts/${event.host.slug}/events/${event.public_slug}`
-        : `/events/${slug}`;
+    const activeTab = TABS.find((t) => pathname.includes(`/manage/${t.href}`))?.id || "overview";
+    const publicEventPath =
+        event?.host?.slug && event.public_slug
+            ? `/hosts/${event.host.slug}/events/${event.public_slug}`
+            : `/events/${slug}`;
 
     const copyLink = async () => {
         await navigator.clipboard.writeText(`${window.location.origin}${publicEventPath}`);
@@ -75,38 +84,39 @@ export default function ManageEventLayout({
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#faf9f7]">
-                <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
+            <div className="flex min-h-[60vh] items-center justify-center bg-[#FAF9F5]">
+                <Loader2 className="h-6 w-6 animate-spin text-[#524E47]" />
             </div>
         );
     }
 
     if (!event) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#faf9f7]">
-                <p className="text-zinc-500">Event not found</p>
+            <div className="flex min-h-[60vh] items-center justify-center bg-[#FAF9F5]">
+                <p className="text-sm font-medium text-[#524E47]">Event not found</p>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-[#faf9f7]">
-            {/* Top Header */}
-            <header className="border-b border-black/5 bg-white/80 backdrop-blur-md sticky top-0 z-50">
-                <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="min-h-screen bg-[#FAF9F5] font-sans text-[#141311]">
+            {/* Elevated Warm Ivory Management Header */}
+            <div className="radius-card mb-8 overflow-hidden rounded-[1.75rem]">
+                <div className="px-5 pt-4 sm:px-6">
                     {/* Row 1: Back + Actions */}
-                    <div className="flex items-center justify-between py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
                         <Link
                             href="/organizer"
-                            className="flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-zinc-900 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#524E47] transition-colors hover:text-[#141311]"
                         >
-                            <ArrowLeft className="h-4 w-4" />
+                            <ArrowLeft className="h-3.5 w-3.5" />
                             My Events
                         </Link>
                         <div className="flex items-center gap-2">
                             <button
+                                type="button"
                                 onClick={copyLink}
-                                className="flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-200 transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#141311]/12 bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-semibold text-[#141311] transition hover:bg-[#F3F0E8]"
                             >
                                 <Copy className="h-3.5 w-3.5" />
                                 Copy Link
@@ -114,7 +124,7 @@ export default function ManageEventLayout({
                             <Link
                                 href={publicEventPath}
                                 target="_blank"
-                                className="flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-200 transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-full bg-[#141311] px-3.5 py-1.5 text-xs font-semibold text-[#FAF9F5] transition hover:bg-[#2A2825]"
                             >
                                 <ExternalLink className="h-3.5 w-3.5" />
                                 View Page
@@ -122,52 +132,77 @@ export default function ManageEventLayout({
                         </div>
                     </div>
 
-                    {/* Row 2: Event Info */}
-                    <div className="flex items-center gap-4 pb-4">
+                    {/* Row 2: Event Summary */}
+                    <div className="flex items-center gap-4 border-t border-[#141311]/[0.07] py-4">
                         {event.image_url && (
-                            <div className="relative h-14 w-14 rounded-xl overflow-hidden flex-shrink-0 border border-black/5">
-                                <Image src={event.image_url} alt={event.title} fill className="object-cover" unoptimized />
+                            <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-2xl border border-[#141311]/10">
+                                <Image
+                                    src={event.image_url}
+                                    alt={event.title}
+                                    fill
+                                    className="object-cover"
+                                    unoptimized
+                                />
                             </div>
                         )}
                         <div className="min-w-0 flex-1">
-                            <h1 className="text-lg font-semibold text-zinc-900 truncate">{event.title}</h1>
-                            <div className="flex items-center gap-3 text-xs text-zinc-400 mt-0.5">
-                                <span className="flex items-center gap-1">
-                                    <Calendar className="h-3 w-3" />
+                            <h1 className="truncate text-lg font-bold tracking-tight text-[#141311] sm:text-xl">
+                                {event.title}
+                            </h1>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#524E47]">
+                                <span className="flex items-center gap-1 tabular-nums">
+                                    <Calendar className="h-3.5 w-3.5 text-[#78736A]" />
                                     {format(new Date(event.date), "EEE, MMM d, yyyy")}
                                 </span>
                                 {event.location && (
                                     <span className="flex items-center gap-1">
-                                        <MapPin className="h-3 w-3" />
+                                        <MapPin className="h-3.5 w-3.5 text-[#78736A]" />
                                         {event.location}
                                     </span>
                                 )}
                             </div>
                         </div>
-                        <span className={cn(
-                            "rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest flex-shrink-0",
-                            event.status === "published" ? "bg-emerald-50 text-emerald-600" :
-                            event.status === "cancelled" ? "bg-red-50 text-red-500" :
-                            "bg-zinc-100 text-zinc-500"
-                        )}>
+                        <span
+                            className={cn(
+                                "inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.08em]",
+                                event.status === "published"
+                                    ? "bg-[#EAF5EE] text-[#246344]"
+                                    : event.status === "cancelled"
+                                      ? "bg-red-50 text-red-700"
+                                      : "bg-[#FBF4E6] text-[#945E14]"
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    event.status === "published"
+                                        ? "bg-[#2F7D57]"
+                                        : event.status === "cancelled"
+                                          ? "bg-red-500"
+                                          : "bg-[#C58225]"
+                                )}
+                            />
                             {event.status}
                         </span>
                     </div>
 
-                    {/* Row 3: Tabs */}
-                    <div className="flex gap-0 -mb-px">
+                    {/* Row 3: Pill Tab Strip */}
+                    <div
+                        className="flex gap-1.5 overflow-x-auto border-t border-[#141311]/[0.07] py-3"
+                        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+                    >
                         {TABS.filter((tab) => {
                             if (tab.id === "team" && !canManageTeam) return false;
                             return !checkInOnly || tab.id === "checkin" || tab.id === "guests";
-                        }).map(tab => (
+                        }).map((tab) => (
                             <Link
                                 key={tab.id}
                                 href={`/admin/events/${slug}/manage/${tab.href}`}
                                 className={cn(
-                                    "px-5 py-2.5 text-sm font-medium border-b-2 transition-colors",
+                                    "shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors",
                                     activeTab === tab.id
-                                        ? "border-zinc-900 text-zinc-900"
-                                        : "border-transparent text-zinc-400 hover:text-zinc-600 hover:border-zinc-200"
+                                        ? "bg-[#141311] text-[#FAF9F5] shadow-sm"
+                                        : "text-[#524E47] hover:bg-[#FAF9F5] hover:text-[#141311]"
                                 )}
                             >
                                 {tab.label}
@@ -175,12 +210,10 @@ export default function ManageEventLayout({
                         ))}
                     </div>
                 </div>
-            </header>
+            </div>
 
             {/* Tab Content */}
-            <main className="mx-auto max-w-5xl px-4 sm:px-6 py-8">
-                {children}
-            </main>
+            <div className="mx-auto max-w-5xl">{children}</div>
         </div>
     );
 }

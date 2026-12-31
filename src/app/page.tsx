@@ -1,24 +1,37 @@
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
-import { Calendar, Clock, Lock, MapPin, ArrowRight, Search, Sparkles, TicketCheck } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  Lock,
+  MapPin,
+  ArrowRight,
+  Search,
+  TicketCheck,
+  QrCode,
+  Users,
+} from "lucide-react";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { EventsGrid } from "@/components/events-grid";
+import { SiteHeader } from "@/components/site-header";
+import { EventCoverFallback } from "@/components/event-cover-fallback";
 
-// Initialize Supabase admin client for server-side fetching
 const supabaseAdmin = createAdminClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
-  process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder'
+  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co",
+  process.env.SUPABASE_SERVICE_ROLE_KEY || "placeholder"
 );
 
-export const revalidate = 0; // Always fetch fresh data
+export const revalidate = 0;
 
 async function getUpcomingEvents() {
   const now = new Date().toISOString();
   const { data, error } = await supabaseAdmin
     .from("events")
-    .select("id, title, date, end_date, location, image_url, event_type, slug, public_slug, theme_color, is_virtual, is_featured, host:hosts!inner(slug, status)")
+    .select(
+      "id, title, date, end_date, location, image_url, event_type, slug, public_slug, theme_color, is_virtual, is_featured, host:hosts!inner(slug, status)"
+    )
     .eq("status", "published")
     .eq("visibility", "public")
     .gte("date", now)
@@ -39,7 +52,9 @@ async function getPastEvents() {
   const now = new Date().toISOString();
   const { data, error } = await supabaseAdmin
     .from("events")
-    .select("id, title, date, end_date, location, image_url, event_type, slug, public_slug, theme_color, is_virtual, host:hosts!inner(slug, status)")
+    .select(
+      "id, title, date, end_date, location, image_url, event_type, slug, public_slug, theme_color, is_virtual, host:hosts!inner(slug, status)"
+    )
     .eq("status", "published")
     .eq("visibility", "public")
     .lt("date", now)
@@ -66,171 +81,183 @@ export default async function HomePage() {
   const pastEvents = pastEventsRaw.slice(0, 4);
 
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const { data: platformAdmin } = user?.email
-    ? await supabaseAdmin.from("platform_admins").select("id").ilike("email", user.email).maybeSingle()
+    ? await supabaseAdmin
+        .from("platform_admins")
+        .select("id")
+        .ilike("email", user.email)
+        .maybeSingle()
     : { data: null };
 
+  const featuredHeroEvent = upcomingEvents[0] || null;
+
   return (
-    <div className="min-h-screen bg-[#faf9f7]">
-      {/* Header */}
-      <header className="border-b border-black/5 bg-white/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="mx-auto max-w-6xl flex items-center justify-between px-4 sm:px-6 py-4">
-          <Link href="/" className="flex items-center gap-2.5 text-sm font-semibold text-zinc-900">
-            <div className="h-8 w-8 rounded-xl bg-zinc-900 flex items-center justify-center text-white text-sm font-bold shadow-sm">
-              R
-            </div>
-            Radius
-          </Link>
-          <div className="flex items-center gap-4 sm:gap-6">
-            <a
-              href="#upcoming-events"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
+    <div className="min-h-screen bg-[#FAF9F5] text-[#141311]">
+      <SiteHeader
+        isAuthenticated={Boolean(user)}
+        isPlatformAdmin={Boolean(platformAdmin)}
+        active="explore"
+      />
+
+      {/* Editorial Warm Ivory Hero */}
+      <section className="relative overflow-hidden border-b border-[#141311]/[0.07]">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20">
+          <div className="relative mx-auto max-w-3xl text-center">
+            {/* Rotating Editorial Stamp — desktop only */}
+            <div
+              className="pointer-events-none absolute -right-24 -top-6 hidden h-24 w-24 items-center justify-center lg:flex"
+              aria-hidden="true"
             >
-              Events
-            </a>
-
-            {user ? (
-              <>
-                <Link
-                  href="/events/new"
-                  className="rounded-full bg-zinc-900 text-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-zinc-700 transition-colors"
-                >
-                  + Create Event
-                </Link>
-                <details className="group relative">
-                  <summary className="cursor-pointer list-none rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-300">
-                    Account
-                  </summary>
-                  <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-black/5 bg-white p-2 shadow-xl">
-                    <Link href="/organizer" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                      My events
-                    </Link>
-                    <Link href="/profile" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                      My profile &amp; tickets
-                    </Link>
-                    {platformAdmin && (
-                      <Link href="/platform-admin" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                        Platform administration
-                      </Link>
-                    )}
-                    <div className="my-1 border-t border-zinc-100" />
-                    <form action="/auth/signout" method="post">
-                      <button type="submit" className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
-                        Log out
-                      </button>
-                    </form>
-                  </div>
-                </details>
-              </>
-            ) : (
-              <>
-                <Link href="/login" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
-                  Sign in
-                </Link>
-                <Link
-                  href="/events/new"
-                  className="rounded-full bg-zinc-900 text-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-zinc-700 transition-colors"
-                >
-                  + Create Event
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section — Two Column */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Left: Text + CTAs */}
-          <div className="max-w-xl">
-            <p className="mb-5 text-xs font-bold uppercase tracking-[0.2em] text-orange-600">Events &amp; Communities</p>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-zinc-900 leading-[1.1]">
-              Everything you need to bring people together.
-            </h1>
-            <p className="mt-6 text-lg text-zinc-500 max-w-xl leading-relaxed">
-              Discover events, host memorable experiences, send private invitations, and manage attendance—all in one place.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="#upcoming-events"
-                className="inline-flex items-center gap-2 rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 transition-all hover:shadow-md"
+              <svg
+                viewBox="0 0 100 100"
+                className="animate-stamp-spin h-full w-full text-[#141311]/70"
               >
-                Explore events
-                <ArrowRight className="h-4 w-4" />
-              </a>
+                <defs>
+                  <path
+                    id="radiusHeroStamp"
+                    d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
+                  />
+                </defs>
+                <text
+                  fill="currentColor"
+                  fontSize="7.2"
+                  fontWeight="600"
+                  letterSpacing="2.4"
+                >
+                  <textPath href="#radiusHeroStamp">
+                    RADIUS · LIVE EVENTS · FREETOWN ·
+                  </textPath>
+                </text>
+              </svg>
+              <span className="absolute h-2.5 w-2.5 rounded-full bg-[#D95D39]" />
+            </div>
+
+            {/* Eyebrow pill */}
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#141311]/10 bg-white px-3.5 py-1.5 text-xs font-semibold tracking-[0.06em] text-[#524E47] shadow-[0_1px_4px_rgba(20,19,17,0.03)]">
+              <span className="h-2 w-2 rounded-full bg-[#D95D39]" />
+              <span>Events &amp; Communities</span>
+            </div>
+
+            <h1 className="font-serif-editorial text-5xl leading-[1.03] tracking-[-0.02em] text-[#141311] sm:text-6xl lg:text-[4.75rem]">
+              Gatherings worth
+              <br />
+              <em className="italic">showing up for.</em>
+            </h1>
+
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#524E47] sm:text-lg">
+              Discover events, host memorable experiences, send private
+              invitations, and run fast door check-in — all in one calm place.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/events/new"
-                className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-6 py-3 text-sm font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50 transition-all hover:shadow-md"
+                className="inline-flex items-center gap-2 rounded-full bg-[#141311] px-6 py-3 text-sm font-semibold text-[#FAF9F5] shadow-sm transition hover:bg-[#2A2825]"
               >
-                <Sparkles className="h-4 w-4" />
                 Create an event
+                <ArrowRight className="h-4 w-4" />
               </Link>
+              <a
+                href="#upcoming-events"
+                className="inline-flex items-center gap-2 rounded-full border border-[#141311]/14 bg-white px-6 py-3 text-sm font-semibold text-[#141311] shadow-[0_1px_3px_rgba(20,19,17,0.04)] transition hover:border-[#141311]/30 hover:bg-[#F3F0E8]/60"
+              >
+                Explore events
+              </a>
             </div>
           </div>
 
-          {/* Right: Decorative Illustration (CSS-based floating cards) */}
-          <div className="hidden lg:block relative" aria-hidden="true">
-            <div className="relative h-[420px] w-full">
-              {/* Background glow */}
-              <div className="absolute inset-0 rounded-[3rem] bg-gradient-to-br from-amber-50 via-rose-50 to-violet-50 opacity-80" />
-              
-              {/* Floating card 1 — Event preview */}
-              <div className="absolute top-8 left-8 w-[260px] bg-white rounded-3xl shadow-xl border border-black/5 p-5 transform rotate-[-3deg] hover:rotate-0 transition-transform duration-500">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold">
-                    <Calendar className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-zinc-900">Community event</div>
-                    <div className="text-xs text-zinc-400">Freetown & online</div>
-                  </div>
-                </div>
-                <div className="h-24 rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center">
-                  <span className="text-3xl">🚀</span>
-                </div>
+          {/* Editorial Hero Centerpiece Visual + Subtle Floating UI Cards */}
+          <div className="relative mx-auto mt-12 max-w-5xl">
+            <div className="radius-card-float overflow-hidden rounded-3xl p-2 sm:p-2.5">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#E9E1D2] sm:aspect-[21/10]">
+                <Image
+                  src="/images/hero-networking.jpg"
+                  alt="Community builders and attendees networking at a live Radius event"
+                  fill
+                  priority
+                  className="object-cover object-[center_28%]"
+                />
               </div>
+            </div>
 
-              {/* Floating card 2 — Calendar widget */}
-              <div className="absolute top-4 right-6 w-[180px] bg-white rounded-2xl shadow-lg border border-black/5 p-4 transform rotate-[4deg] hover:rotate-0 transition-transform duration-500">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-2">Upcoming</div>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600 text-xs font-bold">15</div>
-                    <div className="text-xs text-zinc-600 font-medium">Conference</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-violet-100 flex items-center justify-center text-violet-600 text-xs font-bold">22</div>
-                    <div className="text-xs text-zinc-600 font-medium">Meetup</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-lg bg-sky-100 flex items-center justify-center text-sky-600 text-xs font-bold">28</div>
-                    <div className="text-xs text-zinc-600 font-medium">Workshop</div>
-                  </div>
-                </div>
+            {/* Floating Live Event Chip — Top Left (md+) */}
+            <div className="radius-card-float pointer-events-none absolute -left-3 top-6 hidden max-w-[250px] rounded-2xl px-4 py-3 md:block lg:-left-6">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#D95D39]" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#B84423]">
+                  Next on Radius
+                </span>
               </div>
+              <p className="mt-1 truncate text-sm font-semibold text-[#141311]">
+                {featuredHeroEvent ? featuredHeroEvent.title : "Community Gatherings"}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-[#524E47] tabular-nums">
+                {featuredHeroEvent
+                  ? `${format(new Date(featuredHeroEvent.date), "EEE, MMM d")} · ${featuredHeroEvent.location || "Online"}`
+                  : "Freetown & online · Free RSVP"}
+              </p>
+            </div>
 
-              {/* Floating card 3 — Community badge */}
-              <div className="absolute bottom-12 left-16 w-[220px] bg-white rounded-2xl shadow-lg border border-black/5 p-4 transform rotate-[2deg] hover:rotate-0 transition-transform duration-500">
-                <div className="flex items-center gap-3">
-                  <div className="flex -space-x-2">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-rose-400 to-pink-500 border-2 border-white" />
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-sky-400 to-blue-500 border-2 border-white" />
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-emerald-400 to-green-500 border-2 border-white" />
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-amber-400 to-yellow-500 border-2 border-white flex items-center justify-center text-white text-[10px] font-bold">+5</div>
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-zinc-900">Guest list ready</div>
-                    <div className="text-xs text-emerald-500 font-medium">Invites and check-in</div>
-                  </div>
-                </div>
+            {/* Floating QR Check-In Card — Bottom Right (md+) */}
+            <div className="radius-card-float pointer-events-none absolute -right-3 bottom-6 hidden items-center gap-3 rounded-2xl px-4 py-3 md:flex lg:-right-6">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF5EE] text-[#2F7D57]">
+                <QrCode className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#141311]">
+                  Instant QR Check-In
+                </p>
+                <p className="text-xs text-[#524E47]">
+                  Scannable passes · Co-Host ready
+                </p>
               </div>
+            </div>
+          </div>
 
-              {/* Floating card 4 — Location pin */}
-              <div className="absolute bottom-6 right-12 bg-white rounded-xl shadow-md border border-black/5 px-4 py-2.5 flex items-center gap-2 transform rotate-[-2deg] hover:rotate-0 transition-transform duration-500">
-                <MapPin className="h-4 w-4 text-rose-500" />
-                <span className="text-sm font-medium text-zinc-700">Sierra Leone & Online</span>
+          {/* Crisp Floating Capability Preview Strip */}
+          <div className="mx-auto mt-8 grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="radius-card flex items-start gap-3.5 rounded-2xl p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF0EB] text-[#D95D39]">
+                <QrCode className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#141311]">
+                  Instant QR Passes
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#524E47]">
+                  Scannable tickets sent immediately after RSVP.
+                </p>
+              </div>
+            </div>
+
+            <div className="radius-card flex items-start gap-3.5 rounded-2xl p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAF5EE] text-[#2F7D57]">
+                <Users className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#141311]">
+                  Co-Hosts &amp; Check-In Team
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#524E47]">
+                  Add co-hosts, managers, and door staff in one click.
+                </p>
+              </div>
+            </div>
+
+            <div className="radius-card flex items-start gap-3.5 rounded-2xl p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF4E6] text-[#C58225]">
+                <Lock className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-[#141311]">
+                  Public or Invite-Only
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#524E47]">
+                  Share openly on WhatsApp or run private guest lists.
+                </p>
               </div>
             </div>
           </div>
@@ -238,11 +265,24 @@ export default async function HomePage() {
       </section>
 
       {/* Upcoming Events — Searchable & Filterable */}
-      <section id="upcoming-events" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <div className="mb-8 flex items-center justify-between gap-4">
-          <h2 className="text-xl font-semibold text-zinc-900">Upcoming Events</h2>
+      <section
+        id="upcoming-events"
+        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20"
+      >
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B84423]">
+              On the calendar
+            </p>
+            <h2 className="font-serif-editorial mt-1 text-3xl text-[#141311] sm:text-4xl">
+              Upcoming Events
+            </h2>
+          </div>
           {hasMorePastEvents && (
-            <Link href="/events/past" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900">
+            <Link
+              href="/events/past"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#524E47] transition-colors hover:text-[#141311]"
+            >
               Past events <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           )}
@@ -250,129 +290,189 @@ export default async function HomePage() {
         <EventsGrid events={upcomingEvents} userLocation={null} />
       </section>
 
-      <section className="border-y border-[#ebe5de] bg-white">
-        <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
+      {/* What you can do with Radius */}
+      <section className="border-y border-[#141311]/[0.07] bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">One platform, from idea to arrival</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] text-zinc-900 sm:text-5xl">What can you do with Radius?</h2>
-            <p className="mt-4 text-base leading-7 text-zinc-500">Start as a visitor looking for something to attend, or use Radius to plan and run the occasion yourself.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#B84423]">
+              From idea to arrival
+            </p>
+            <h2 className="font-serif-editorial mt-2 text-3xl text-[#141311] sm:text-5xl">
+              Everything you need to host well.
+            </h2>
+            <p className="mt-4 text-base leading-7 text-[#524E47]">
+              Start as a guest looking for something worth attending, or use
+              Radius to plan, promote, and run the room yourself.
+            </p>
           </div>
+
           <div className="mt-10 grid gap-5 md:grid-cols-3">
-            <article className="rounded-[24px] border border-zinc-200 bg-[#faf9f7] p-7">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700"><Search className="h-5 w-5" /></span>
-              <h3 className="mt-6 text-xl font-semibold text-zinc-900">Discover and attend</h3>
-              <p className="mt-3 text-sm leading-6 text-zinc-500">Explore public events from different organizations, register, receive your ticket, and get timely reminders.</p>
-              <a href="#upcoming-events" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-800">See upcoming events <ArrowRight className="h-3.5 w-3.5" /></a>
+            <article className="flex flex-col rounded-[1.75rem] border border-[#141311]/9 bg-[#FAF9F5] p-7">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FDF0EB] text-[#D95D39]">
+                <Search className="h-5 w-5" />
+              </span>
+              <h3 className="mt-6 text-lg font-semibold text-[#141311]">
+                Discover and attend
+              </h3>
+              <p className="mt-2.5 text-sm leading-6 text-[#524E47]">
+                Explore public events from organizers and communities, register
+                in seconds, and keep every QR ticket in one place.
+              </p>
+              <a
+                href="#upcoming-events"
+                className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold text-[#141311] hover:text-[#B84423]"
+              >
+                See upcoming events <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </article>
-            <article className="rounded-[24px] border border-zinc-200 bg-[#faf9f7] p-7">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><TicketCheck className="h-5 w-5" /></span>
-              <h3 className="mt-6 text-xl font-semibold text-zinc-900">Create and manage</h3>
-              <p className="mt-3 text-sm leading-6 text-zinc-500">Publish events, collect registrations, add collaborators, invite guests, check people in, and export attendance reports.</p>
-              <Link href="/events/new" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-800">Create an event <ArrowRight className="h-3.5 w-3.5" /></Link>
+
+            <article className="flex flex-col rounded-[1.75rem] border border-[#141311]/9 bg-[#FAF9F5] p-7">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF5EE] text-[#2F7D57]">
+                <TicketCheck className="h-5 w-5" />
+              </span>
+              <h3 className="mt-6 text-lg font-semibold text-[#141311]">
+                Create and manage
+              </h3>
+              <p className="mt-2.5 text-sm leading-6 text-[#524E47]">
+                Publish events, collect custom registration fields, add co-hosts
+                and check-in staff, and export attendance lists.
+              </p>
+              <Link
+                href="/events/new"
+                className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold text-[#141311] hover:text-[#246344]"
+              >
+                Create an event <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </article>
-            <article className="rounded-[24px] border border-zinc-200 bg-[#faf9f7] p-7">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><Lock className="h-5 w-5" /></span>
-              <h3 className="mt-6 text-xl font-semibold text-zinc-900">Run invite-only events</h3>
-              <p className="mt-3 text-sm leading-6 text-zinc-500">Host private or unlisted gatherings, send personal email invitations, track RSVPs, and issue secure QR tickets.</p>
-              <Link href="/events/new" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-800">Host a private event <ArrowRight className="h-3.5 w-3.5" /></Link>
+
+            <article className="flex flex-col rounded-[1.75rem] border border-[#141311]/9 bg-[#FAF9F5] p-7">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FBF4E6] text-[#C58225]">
+                <Lock className="h-5 w-5" />
+              </span>
+              <h3 className="mt-6 text-lg font-semibold text-[#141311]">
+                Run invite-only events
+              </h3>
+              <p className="mt-2.5 text-sm leading-6 text-[#524E47]">
+                Host private or unlisted gatherings, send personal email
+                invitations, approve guests, and scan QR passes at the door.
+              </p>
+              <Link
+                href="/events/new"
+                className="mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-semibold text-[#141311] hover:text-[#945E14]"
+              >
+                Host a private event <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </article>
           </div>
         </div>
       </section>
 
-      {/* Past Events - Horizontal Scroll */}
+      {/* Past Events — Horizontal Scroll Strip */}
       {pastEvents.length > 0 && (
-        <section className="mx-auto max-w-6xl px-6 py-20">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-semibold text-zinc-900">Past Events</h2>
-              <span className="text-sm font-medium text-zinc-400 bg-white border border-black/5 rounded-full px-3 py-1 shadow-sm">
-                {pastEvents.length}{hasMorePastEvents ? "+" : ""} event{pastEvents.length === 1 ? "" : "s"}
-              </span>
+        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <div className="mb-8 flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#524E47]">
+                Archive
+              </p>
+              <div className="mt-1 flex items-center gap-3">
+                <h2 className="font-serif-editorial text-3xl text-[#141311] sm:text-4xl">
+                  Past Events
+                </h2>
+                <span className="rounded-full border border-[#141311]/10 bg-white px-3 py-1 text-xs font-semibold tabular-nums text-[#524E47]">
+                  {pastEvents.length}
+                  {hasMorePastEvents ? "+" : ""}
+                </span>
+              </div>
             </div>
             {hasMorePastEvents && (
               <Link
                 href="/events/past"
-                className="flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#524E47] transition-colors hover:text-[#141311]"
               >
-                View all past events
+                View all past
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
 
-          <div className="flex gap-5 overflow-x-auto pb-4 -mx-1 px-1 snap-x snap-mandatory scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+          <div
+            className="-mx-1 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 pb-4"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          >
             {pastEvents.map((event) => (
               <Link
-                href={event.host?.slug && event.public_slug
-                  ? `/hosts/${event.host.slug}/events/${event.public_slug}`
-                  : `/events/${event.slug}`}
+                href={
+                  event.host?.slug && event.public_slug
+                    ? `/hosts/${event.host.slug}/events/${event.public_slug}`
+                    : `/events/${event.slug}`
+                }
                 key={event.id}
-                className="group flex-shrink-0 w-[280px] sm:w-[300px] flex flex-col bg-white rounded-[2rem] border border-black/5 overflow-hidden hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 snap-start"
+                className="radius-card group flex w-[285px] flex-shrink-0 snap-start flex-col overflow-hidden rounded-[1.75rem] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(20,19,17,0.08)] sm:w-[305px]"
               >
-                {/* Cover Image Area */}
-                <div className="relative aspect-[4/3] w-full bg-zinc-100 overflow-hidden">
-                  {event.image_url ? (
-                    <Image
-                      src={event.image_url}
-                      alt={event.title}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105 grayscale-[30%]"
-                      unoptimized
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <Calendar className="h-10 w-10 text-zinc-300" />
+                <div className="p-2.5 pb-0">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[1.25rem] bg-[#F3F0E8]">
+                    {event.image_url ? (
+                      <Image
+                        src={event.image_url}
+                        alt={event.title}
+                        fill
+                        className="object-cover grayscale-[25%] transition-transform duration-500 group-hover:scale-[1.03]"
+                        unoptimized
+                      />
+                    ) : (
+                      <EventCoverFallback
+                        title={event.title}
+                        category={event.event_type || "Archive"}
+                      />
+                    )}
+
+                    <div className="absolute left-3 top-3 flex min-w-[3.1rem] flex-col items-center justify-center rounded-xl border border-[#141311]/10 bg-white/95 px-2.5 py-1.5 text-center shadow-sm backdrop-blur-sm">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#524E47] leading-none">
+                        {format(new Date(event.date), "MMM")}
+                      </span>
+                      <span className="mt-0.5 text-base font-bold tabular-nums text-[#141311] leading-none">
+                        {format(new Date(event.date), "d")}
+                      </span>
                     </div>
-                  )}
 
-                  {/* Floating Date Badge */}
-                  <div className="absolute top-4 left-4 bg-white/95 backdrop-blur shadow-sm rounded-2xl px-3 py-2 flex flex-col items-center justify-center min-w-[3.5rem] text-center border border-black/5">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 leading-none mb-1">
-                      {format(new Date(event.date), "MMM")}
-                    </span>
-                    <span className="text-lg font-bold text-zinc-900 leading-none">
-                      {format(new Date(event.date), "d")}
-                    </span>
-                  </div>
-
-                  {/* Ended Badge */}
-                  <div className="absolute top-4 right-4">
-                    <span className="bg-zinc-800/60 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      Ended
-                    </span>
+                    <div className="absolute right-3 top-3">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#141311]/75 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FAF9F5] backdrop-blur-sm">
+                        <Clock className="h-3 w-3" />
+                        Ended
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Content Area */}
-                <div className="p-5 flex-grow flex flex-col">
-                  <h3 className="text-base font-semibold text-zinc-900 leading-snug line-clamp-2 mb-3 group-hover:text-zinc-600 transition-colors">
+                <div className="flex flex-grow flex-col p-5">
+                  <h3 className="mb-3 line-clamp-2 text-base font-semibold leading-snug text-[#141311] transition-colors group-hover:text-[#524E47]">
                     {event.title}
                   </h3>
 
-                  <div className="mt-auto space-y-2">
-                    <div className="flex items-center gap-2 text-sm text-zinc-400">
-                      <Calendar className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">
+                  <div className="mt-auto space-y-1.5">
+                    <div className="flex items-center gap-2 text-[13px] text-[#524E47]">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-[#78736A]" />
+                      <span className="truncate tabular-nums">
                         {format(new Date(event.date), "MMM d, yyyy")}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-sm text-zinc-400">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                    <div className="flex items-center gap-2 text-[13px] text-[#524E47]">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#78736A]" />
                       <span className="truncate">
-                        {event.is_virtual ? "Virtual Event" : event.location || "Location TBD"}
+                        {event.is_virtual
+                          ? "Online Event"
+                          : event.location || "Location TBD"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Footer */}
-                  <div className="mt-4 pt-4 border-t border-black/5 flex items-center justify-between">
-                    <span className="text-xs font-bold text-zinc-400 bg-zinc-100 px-2.5 py-1 rounded-full uppercase tracking-wider">
-                      Event Ended
+                  <div className="mt-4 flex items-center justify-between border-t border-[#141311]/[0.07] pt-3.5">
+                    <span className="rounded-full bg-[#F3F0E8] px-2.5 py-1 text-[11px] font-semibold text-[#524E47]">
+                      Concluded
                     </span>
-                    <div className="h-7 w-7 rounded-full bg-zinc-50 text-zinc-300 flex items-center justify-center group-hover:bg-zinc-900 group-hover:text-white transition-colors">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full border border-[#141311]/10 bg-[#FAF9F5] text-[#524E47] transition-colors group-hover:border-[#141311] group-hover:bg-[#141311] group-hover:text-[#FAF9F5]">
                       <ArrowRight className="h-3.5 w-3.5" />
                     </div>
                   </div>
@@ -383,31 +483,57 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
-        <div className="grid gap-8 rounded-[28px] border border-zinc-200 bg-white p-8 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-center">
+      {/* Bottom Host CTA */}
+      <section className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6">
+        <div className="radius-card-float grid gap-8 rounded-[2rem] p-8 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Host on Radius</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] text-zinc-900">Ready to host your next event?</h2>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-500">Sign in to your account to publish events, invite co-hosts and check-in staff, send updates, and track attendance from one dashboard.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#B84423]">
+              Host on Radius
+            </p>
+            <h2 className="font-serif-editorial mt-2 text-3xl text-[#141311] sm:text-4xl">
+              Ready to host your next gathering?
+            </h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#524E47]">
+              Sign in to publish events, invite co-hosts and check-in staff,
+              send updates to guests, and manage attendance from one clean
+              dashboard.
+            </p>
           </div>
-          <Link href="/events/new" className="inline-flex items-center justify-center gap-2 rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white hover:bg-zinc-800 transition-colors">
+          <Link
+            href="/events/new"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#141311] px-6 py-3.5 text-sm font-semibold text-[#FAF9F5] shadow-sm transition hover:bg-[#2A2825]"
+          >
             Create an event <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-black/5 bg-white py-12">
-        <div className="mx-auto max-w-6xl px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2.5">
-            <div className="h-7 w-7 rounded-lg bg-zinc-900 flex items-center justify-center text-white text-[10px] font-bold">R</div>
-            <span className="text-sm font-semibold text-zinc-900">Radius</span>
-          </div>
-          <nav className="flex flex-wrap justify-center gap-5 text-xs font-medium text-zinc-500">
-            <a href="#upcoming-events">Events</a>
-            <Link href="/events/past">Past events</Link>
-            <Link href="/organizer">My events</Link>
-            <Link href="/events/new">Create an event</Link>
+      <footer className="border-t border-[#141311]/[0.08] bg-white py-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 sm:px-6 md:flex-row">
+          <Link
+            href="/"
+            className="inline-flex items-baseline gap-0.5 text-base font-bold tracking-[-0.03em] text-[#141311]"
+          >
+            <span>Radius</span>
+            <span className="text-[#D95D39]" aria-hidden="true">°</span>
+          </Link>
+          <nav className="flex flex-wrap justify-center gap-6 text-xs font-medium text-[#524E47]">
+            <a href="#upcoming-events" className="hover:text-[#141311]">
+              Explore
+            </a>
+            <Link href="/events/past" className="hover:text-[#141311]">
+              Past events
+            </Link>
+            <Link href="/organizer" className="hover:text-[#141311]">
+              My events
+            </Link>
+            <Link href="/profile" className="hover:text-[#141311]">
+              My tickets
+            </Link>
+            <Link href="/events/new" className="hover:text-[#141311]">
+              Create an event
+            </Link>
           </nav>
         </div>
       </footer>

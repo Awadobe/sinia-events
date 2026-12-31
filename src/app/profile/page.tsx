@@ -1,36 +1,95 @@
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { ProfileForm } from "./profile-form";
-import { LogOut, Ticket, Trophy, Calendar, ArrowLeft, Plus, ExternalLink, QrCode } from "lucide-react";
+import {
+    Ticket,
+    Trophy,
+    Calendar,
+    ExternalLink,
+    QrCode,
+    CheckCircle2,
+    Flame,
+    Star,
+    Award,
+} from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
-import { Badge } from "@/components/ui/badge";
+import { SiteHeader } from "@/components/site-header";
 
 export const revalidate = 0;
 
-// Achievement badge definitions
 function getAchievements(totalRegistered: number, totalAttended: number) {
-    const achievements = [];
+    const achievements: {
+        id: string;
+        label: string;
+        desc: string;
+        tint: string;
+        iconColor: string;
+    }[] = [];
 
     if (totalRegistered >= 1) {
-        achievements.push({ icon: "🎟️", label: "First Registration", desc: "Registered for your first event" });
+        achievements.push({
+            id: "registered",
+            label: "First RSVP",
+            desc: "Registered for your first event",
+            tint: "bg-[#FDF0EB]",
+            iconColor: "text-[#D95D39]",
+        });
     }
     if (totalAttended >= 1) {
-        achievements.push({ icon: "✅", label: "First Check-In", desc: "Attended your first event" });
+        achievements.push({
+            id: "checkin",
+            label: "First Check-In",
+            desc: "Attended your first event",
+            tint: "bg-[#EAF5EE]",
+            iconColor: "text-[#2F7D57]",
+        });
     }
     if (totalAttended >= 3) {
-        achievements.push({ icon: "🔥", label: "Active Member", desc: "Attended 3+ events" });
+        achievements.push({
+            id: "active",
+            label: "Active Member",
+            desc: "Attended 3+ events",
+            tint: "bg-[#FBF4E6]",
+            iconColor: "text-[#C58225]",
+        });
     }
     if (totalAttended >= 5) {
-        achievements.push({ icon: "⭐", label: "Community Star", desc: "Attended 5+ events" });
+        achievements.push({
+            id: "star",
+            label: "Community Star",
+            desc: "Attended 5+ events",
+            tint: "bg-[#EEF0FA]",
+            iconColor: "text-[#4353B7]",
+        });
     }
     if (totalAttended >= 10) {
-        achievements.push({ icon: "🏆", label: "Radius Champion", desc: "Attended 10+ events" });
+        achievements.push({
+            id: "champion",
+            label: "Radius Champion",
+            desc: "Attended 10+ events",
+            tint: "bg-[#FBF4E6]",
+            iconColor: "text-[#945E14]",
+        });
     }
 
     return achievements;
+}
+
+function AchievementIcon({ id, className }: { id: string; className: string }) {
+    switch (id) {
+        case "registered":
+            return <Ticket className={className} />;
+        case "checkin":
+            return <CheckCircle2 className={className} />;
+        case "active":
+            return <Flame className={className} />;
+        case "star":
+            return <Star className={className} />;
+        default:
+            return <Award className={className} />;
+    }
 }
 
 type TicketEvent = {
@@ -53,7 +112,9 @@ function getEventPublicHref(event: TicketEvent) {
 
 export default async function UserProfilePage() {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+        data: { user },
+    } = await supabase.auth.getUser();
 
     if (!user) {
         redirect("/login?next=/profile");
@@ -64,15 +125,17 @@ export default async function UserProfilePage() {
         process.env.SUPABASE_SERVICE_ROLE_KEY || "placeholder"
     );
 
-    // Fetch the user's profile
-    const { data: profile } = await admin
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
+    const [{ data: profile }, { data: platformAdmin }] = await Promise.all([
+        admin.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        user.email
+            ? admin
+                  .from("platform_admins")
+                  .select("id")
+                  .ilike("email", user.email)
+                  .maybeSingle()
+            : Promise.resolve({ data: null }),
+    ]);
 
-    // Fetch all registrations belonging to this user (by user_id OR case-insensitive email)
-    // Using two separate parameterized queries ensures emails with '+' aliases match reliably.
     const ticketSelect = `
             id,
             status,
@@ -99,10 +162,10 @@ export default async function UserProfilePage() {
             .order("created_at", { ascending: false }),
         user.email
             ? admin
-                .from("registrations")
-                .select(ticketSelect)
-                .ilike("email", user.email)
-                .order("created_at", { ascending: false })
+                  .from("registrations")
+                  .select(ticketSelect)
+                  .ilike("email", user.email)
+                  .order("created_at", { ascending: false })
             : Promise.resolve({ data: [] }),
     ]);
 
@@ -114,102 +177,111 @@ export default async function UserProfilePage() {
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
 
-    // Compute stats
-    const totalRegistered = userTickets?.length || 0;
-    const totalAttended = userTickets?.filter(t => t.checked_in).length || 0;
-    const confirmedTickets = userTickets?.filter(t => t.status === "confirmed").length || 0;
+    const totalRegistered = userTickets.length;
+    const totalAttended = userTickets.filter((t) => t.checked_in).length;
+    const confirmedTickets = userTickets.filter((t) => t.status === "confirmed").length;
     const achievements = getAchievements(totalRegistered, totalAttended);
 
-    // Separate past and upcoming
     const now = new Date();
-    const upcomingTickets = userTickets?.filter(t => {
+    const upcomingTickets = userTickets.filter((t) => {
         const event = (Array.isArray(t.events) ? t.events[0] : t.events) as TicketEvent | null;
         return event && new Date(event.date) >= now;
-    }) || [];
-    const pastTickets = userTickets?.filter(t => {
+    });
+    const pastTickets = userTickets.filter((t) => {
         const event = (Array.isArray(t.events) ? t.events[0] : t.events) as TicketEvent | null;
         return event && new Date(event.date) < now;
-    }) || [];
+    });
 
     return (
-        <div className="min-h-screen bg-[#faf9f7]">
-            {/* Top Header */}
-            <header className="sticky top-0 z-50 border-b border-black/5 bg-white/85 backdrop-blur-md">
-                <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-                    <Link href="/" className="flex items-center gap-2 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900">
-                        <ArrowLeft className="h-4 w-4" />
-                        Explore Events
-                    </Link>
-                    <div className="flex items-center gap-3">
-                        <Link href="/organizer" className="text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-900">
-                            My Events
-                        </Link>
-                        <Link
-                            href="/events/new"
-                            className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-zinc-800"
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            Create Event
-                        </Link>
-                        <form action="/auth/signout" method="post">
-                            <Button variant="outline" size="sm" type="submit">
-                                <LogOut className="mr-2 h-4 w-4" />
-                                Log Out
-                            </Button>
-                        </form>
-                    </div>
-                </div>
-            </header>
+        <div className="min-h-screen bg-[#FAF9F5] text-[#141311]">
+            <SiteHeader
+                isAuthenticated={true}
+                isPlatformAdmin={Boolean(platformAdmin)}
+                active="profile"
+            />
 
-            <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
+            <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
                 {/* Page Title */}
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-                        My Profile &amp; Tickets
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B84423]">
+                        Account &amp; Passes
+                    </p>
+                    <h1 className="font-serif-editorial mt-1 text-4xl text-[#141311] sm:text-5xl">
+                        Profile &amp; Tickets
                     </h1>
-                    <p className="mt-1 text-sm text-zinc-500">
-                        Access your QR event tickets, view your attendance history, and update your host profile details.
+                    <p className="mt-2 max-w-xl text-sm text-[#524E47]">
+                        Open your QR passes, track your attendance history, and keep your host
+                        details up to date.
                     </p>
                 </div>
 
-                {/* Stats Bar */}
+                {/* Stats Bar — crisp Inter + tabular-nums */}
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                    <div className="rounded-2xl border border-black/5 bg-white p-5 text-center shadow-sm">
-                        <div className="text-3xl font-bold text-zinc-900">{totalRegistered}</div>
-                        <div className="mt-1 text-xs font-medium uppercase tracking-wider text-zinc-400">Registered</div>
+                    <div className="radius-card rounded-2xl p-5">
+                        <div className="text-3xl font-bold tabular-nums text-[#141311]">
+                            {totalRegistered}
+                        </div>
+                        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#524E47]">
+                            Registered
+                        </div>
                     </div>
-                    <div className="rounded-2xl border border-black/5 bg-white p-5 text-center shadow-sm">
-                        <div className="text-3xl font-bold text-emerald-600">{totalAttended}</div>
-                        <div className="mt-1 text-xs font-medium uppercase tracking-wider text-zinc-400">Attended</div>
+                    <div className="radius-card rounded-2xl p-5">
+                        <div className="text-3xl font-bold tabular-nums text-[#2F7D57]">
+                            {totalAttended}
+                        </div>
+                        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#524E47]">
+                            Attended
+                        </div>
                     </div>
-                    <div className="rounded-2xl border border-black/5 bg-white p-5 text-center shadow-sm">
-                        <div className="text-3xl font-bold text-zinc-900">{confirmedTickets}</div>
-                        <div className="mt-1 text-xs font-medium uppercase tracking-wider text-zinc-400">Confirmed</div>
+                    <div className="radius-card rounded-2xl p-5">
+                        <div className="text-3xl font-bold tabular-nums text-[#141311]">
+                            {confirmedTickets}
+                        </div>
+                        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#524E47]">
+                            Confirmed
+                        </div>
                     </div>
-                    <div className="rounded-2xl border border-black/5 bg-white p-5 text-center shadow-sm">
-                        <div className="text-3xl font-bold text-amber-500">{achievements.length}</div>
-                        <div className="mt-1 text-xs font-medium uppercase tracking-wider text-zinc-400">Badges</div>
+                    <div className="radius-card rounded-2xl p-5">
+                        <div className="text-3xl font-bold tabular-nums text-[#C58225]">
+                            {achievements.length}
+                        </div>
+                        <div className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#524E47]">
+                            Milestones
+                        </div>
                     </div>
                 </div>
 
-                {/* Achievements Section */}
+                {/* Milestones Section — flat warm surfaces, zero gradients */}
                 {achievements.length > 0 && (
-                    <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
+                    <div className="radius-card rounded-[1.75rem] p-6">
                         <div className="mb-4 flex items-center gap-2">
-                            <Trophy className="h-5 w-5 text-amber-500" />
-                            <h2 className="text-lg font-semibold text-zinc-900">Achievements</h2>
+                            <Trophy className="h-4 w-4 text-[#C58225]" />
+                            <h2 className="text-base font-semibold text-[#141311]">
+                                Milestones
+                            </h2>
                         </div>
                         <div className="flex flex-wrap gap-3">
                             {achievements.map((badge) => (
                                 <div
-                                    key={badge.label}
-                                    className="flex items-center gap-3 rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50 to-orange-50 px-4 py-3 shadow-sm"
+                                    key={badge.id}
+                                    className="flex items-center gap-3 rounded-2xl border border-[#141311]/[0.08] bg-[#FAF9F5] px-4 py-3"
                                     title={badge.desc}
                                 >
-                                    <span className="text-2xl">{badge.icon}</span>
+                                    <span
+                                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${badge.tint}`}
+                                    >
+                                        <AchievementIcon
+                                            id={badge.id}
+                                            className={`h-4 w-4 ${badge.iconColor}`}
+                                        />
+                                    </span>
                                     <div>
-                                        <div className="text-sm font-semibold text-zinc-800">{badge.label}</div>
-                                        <div className="text-[11px] text-zinc-500">{badge.desc}</div>
+                                        <div className="text-sm font-semibold text-[#141311]">
+                                            {badge.label}
+                                        </div>
+                                        <div className="text-[11px] text-[#524E47]">
+                                            {badge.desc}
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -219,10 +291,13 @@ export default async function UserProfilePage() {
 
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
                     {/* Profile Form Column */}
-                    <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm md:col-span-1">
-                        <h2 className="text-lg font-semibold text-zinc-900">Personal &amp; Host Details</h2>
-                        <p className="mb-4 mt-1 text-xs text-zinc-400">
-                            Your display name and bio also appear on your public host page when you create events.
+                    <div className="radius-card rounded-[1.75rem] p-6 md:col-span-1">
+                        <h2 className="text-base font-semibold text-[#141311]">
+                            Personal &amp; Host Details
+                        </h2>
+                        <p className="mb-5 mt-1 text-xs leading-relaxed text-[#524E47]">
+                            Your display name and bio also appear on your public host page when
+                            you organize events.
                         </p>
                         <ProfileForm profile={profile} email={user.email || ""} />
                     </div>
@@ -230,64 +305,89 @@ export default async function UserProfilePage() {
                     {/* Tickets/Events Column */}
                     <div className="space-y-6 md:col-span-2">
                         {/* Upcoming Tickets */}
-                        <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
-                            <div className="mb-6 flex items-center gap-2 border-b pb-4 text-lg font-semibold">
-                                <Calendar className="h-5 w-5 text-emerald-500" />
-                                <h2>Upcoming Events &amp; Tickets</h2>
+                        <div className="radius-card rounded-[1.75rem] p-6">
+                            <div className="mb-5 flex items-center gap-2.5 border-b border-[#141311]/[0.07] pb-4">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#EAF5EE] text-[#2F7D57]">
+                                    <Calendar className="h-4 w-4" />
+                                </span>
+                                <h2 className="text-base font-semibold text-[#141311]">
+                                    Upcoming Tickets
+                                </h2>
                                 {upcomingTickets.length > 0 && (
-                                    <Badge variant="secondary" className="ml-auto">{upcomingTickets.length}</Badge>
+                                    <span className="ml-auto rounded-full bg-[#F3F0E8] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#141311]">
+                                        {upcomingTickets.length}
+                                    </span>
                                 )}
                             </div>
 
                             {!upcomingTickets.length ? (
-                                <div className="py-8 text-center text-zinc-400">
-                                    <p>No upcoming events yet.</p>
-                                    <Button asChild variant="link" className="mt-2">
-                                        <Link href="/">Browse Events</Link>
-                                    </Button>
+                                <div className="py-10 text-center">
+                                    <p className="text-sm text-[#524E47]">
+                                        No upcoming tickets yet.
+                                    </p>
+                                    <Link
+                                        href="/"
+                                        className="mt-4 inline-flex items-center rounded-full bg-[#141311] px-4 py-2 text-xs font-semibold text-[#FAF9F5] transition hover:bg-[#2A2825]"
+                                    >
+                                        Browse Events
+                                    </Link>
                                 </div>
                             ) : (
                                 <div className="grid gap-3">
                                     {upcomingTickets.map((ticket) => {
-                                        const event = (Array.isArray(ticket.events) ? ticket.events[0] : ticket.events) as TicketEvent | null;
+                                        const event = (
+                                            Array.isArray(ticket.events)
+                                                ? ticket.events[0]
+                                                : ticket.events
+                                        ) as TicketEvent | null;
                                         if (!event) return null;
                                         const eventHref = getEventPublicHref(event);
 
                                         return (
                                             <div
                                                 key={ticket.id}
-                                                className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-100 bg-zinc-50 p-4 transition-colors hover:border-zinc-200 sm:flex-row sm:items-center"
+                                                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#141311]/[0.08] bg-[#FAF9F5] p-4 transition-colors hover:border-[#141311]/20 sm:flex-row sm:items-center"
                                             >
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <Link
                                                             href={eventHref}
-                                                            className="font-semibold text-zinc-900 transition-colors hover:text-emerald-600"
+                                                            className="font-semibold text-[#141311] transition-colors hover:text-[#B84423]"
                                                         >
                                                             {event.title}
                                                         </Link>
-                                                        <Badge variant={ticket.status === "confirmed" ? "default" : "secondary"}>
+                                                        <span
+                                                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] ${
+                                                                ticket.status === "confirmed"
+                                                                    ? "bg-[#EAF5EE] text-[#246344]"
+                                                                    : "bg-[#FBF4E6] text-[#945E14]"
+                                                            }`}
+                                                        >
                                                             {ticket.status}
-                                                        </Badge>
+                                                        </span>
                                                     </div>
-                                                    <p className="mt-1 text-sm text-zinc-500">
-                                                        {format(new Date(event.date), "MMM d, yyyy 'at' h:mm a")} · {event.location || "TBD"}
+                                                    <p className="mt-1 text-xs font-medium tabular-nums text-[#524E47]">
+                                                        {format(
+                                                            new Date(event.date),
+                                                            "MMM d, yyyy 'at' h:mm a"
+                                                        )}{" "}
+                                                        · {event.location || "TBD"}
                                                     </p>
                                                 </div>
                                                 <div className="flex shrink-0 items-center gap-2">
                                                     <Link
                                                         href={`/events/${event.slug}/ticket?id=${ticket.id}`}
-                                                        className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-zinc-800"
+                                                        className="inline-flex items-center gap-1.5 rounded-full bg-[#141311] px-4 py-2 text-xs font-semibold text-[#FAF9F5] transition hover:bg-[#2A2825]"
                                                     >
                                                         <QrCode className="h-3.5 w-3.5" />
                                                         View Ticket
                                                     </Link>
                                                     <Link
                                                         href={eventHref}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100"
+                                                        className="inline-flex items-center gap-1 rounded-full border border-[#141311]/12 bg-white px-3.5 py-2 text-xs font-semibold text-[#141311] transition hover:bg-[#F3F0E8]"
                                                     >
                                                         Event
-                                                        <ExternalLink className="h-3 w-3 text-zinc-400" />
+                                                        <ExternalLink className="h-3 w-3 text-[#524E47]" />
                                                     </Link>
                                                 </div>
                                             </div>
@@ -297,65 +397,76 @@ export default async function UserProfilePage() {
                             )}
                         </div>
 
-                        {/* Past Tickets / Attendance History */}
-                        <div className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
-                            <div className="mb-6 flex items-center gap-2 border-b pb-4 text-lg font-semibold">
-                                <Ticket className="h-5 w-5 text-zinc-400" />
-                                <h2>Attendance History</h2>
+                        {/* Attendance History */}
+                        <div className="radius-card rounded-[1.75rem] p-6">
+                            <div className="mb-5 flex items-center gap-2.5 border-b border-[#141311]/[0.07] pb-4">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F3F0E8] text-[#524E47]">
+                                    <Ticket className="h-4 w-4" />
+                                </span>
+                                <h2 className="text-base font-semibold text-[#141311]">
+                                    Attendance History
+                                </h2>
                                 {pastTickets.length > 0 && (
-                                    <Badge variant="secondary" className="ml-auto">{pastTickets.length}</Badge>
+                                    <span className="ml-auto rounded-full bg-[#F3F0E8] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#524E47]">
+                                        {pastTickets.length}
+                                    </span>
                                 )}
                             </div>
 
                             {!pastTickets.length ? (
-                                <div className="py-8 text-center text-zinc-400">
-                                    <p>No past events yet. Your history will appear here.</p>
+                                <div className="py-8 text-center text-sm text-[#524E47]">
+                                    Past events you register for will appear here.
                                 </div>
                             ) : (
                                 <div className="grid gap-3">
                                     {pastTickets.map((ticket) => {
-                                        const event = (Array.isArray(ticket.events) ? ticket.events[0] : ticket.events) as TicketEvent | null;
+                                        const event = (
+                                            Array.isArray(ticket.events)
+                                                ? ticket.events[0]
+                                                : ticket.events
+                                        ) as TicketEvent | null;
                                         if (!event) return null;
                                         const eventHref = getEventPublicHref(event);
 
                                         return (
                                             <div
                                                 key={ticket.id}
-                                                className="flex flex-col justify-between gap-3 rounded-2xl border border-zinc-100 bg-zinc-50/50 p-4 transition-colors hover:border-zinc-200 sm:flex-row sm:items-center"
+                                                className="flex flex-col justify-between gap-3 rounded-2xl border border-[#141311]/[0.07] bg-[#FAF9F5]/70 p-4 transition-colors hover:border-[#141311]/15 sm:flex-row sm:items-center"
                                             >
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <Link
                                                             href={eventHref}
-                                                            className="font-medium text-zinc-800 transition-colors hover:text-zinc-950"
+                                                            className="font-semibold text-[#141311] transition-colors hover:text-[#524E47]"
                                                         >
                                                             {event.title}
                                                         </Link>
                                                         {ticket.checked_in ? (
-                                                            <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
-                                                                ✓ Attended
-                                                            </Badge>
+                                                            <span className="rounded-full bg-[#EAF5EE] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#246344]">
+                                                                Attended
+                                                            </span>
                                                         ) : (
-                                                            <Badge variant="secondary" className="bg-zinc-100 text-zinc-500">
+                                                            <span className="rounded-full bg-[#F3F0E8] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#524E47]">
                                                                 Registered
-                                                            </Badge>
+                                                            </span>
                                                         )}
                                                     </div>
-                                                    <p className="mt-1 text-sm text-zinc-400">
-                                                        {format(new Date(event.date), "MMM d, yyyy")} · {event.location || "TBD"}
+                                                    <p className="mt-1 text-xs tabular-nums text-[#524E47]">
+                                                        {format(new Date(event.date), "MMM d, yyyy")}{" "}
+                                                        · {event.location || "TBD"}
                                                     </p>
                                                 </div>
                                                 <div className="flex shrink-0 items-center gap-2">
                                                     <Link
                                                         href={`/events/${event.slug}/ticket?id=${ticket.id}`}
-                                                        className="inline-flex items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100"
+                                                        className="inline-flex items-center gap-1.5 rounded-full border border-[#141311]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#141311] transition hover:bg-[#F3F0E8]"
                                                     >
                                                         <QrCode className="h-3 w-3" />
                                                         Ticket
                                                     </Link>
                                                     <Link
                                                         href={eventHref}
-                                                        className="inline-flex items-center gap-1 rounded-xl border border-black/10 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100"
+                                                        className="inline-flex items-center rounded-full border border-[#141311]/12 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#524E47] transition hover:text-[#141311]"
                                                     >
                                                         Event
                                                     </Link>

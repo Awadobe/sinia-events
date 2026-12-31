@@ -1,23 +1,27 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Inter, Instrument_Serif } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  variable: "--font-instrument-serif",
+  weight: ["400"],
+  style: ["normal", "italic"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Radius — Events & Communities",
   description:
-    "Discover, host, and manage events, workshops, bootcamps, hackathons, and community gatherings on Radius.",
+    "Discover, host, and manage events, workshops, bootcamps, and community gatherings on Radius.",
 };
 
 export default function RootLayout({
@@ -26,10 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
-      >
+    <html lang="en" className={`${inter.variable} ${instrumentSerif.variable}`}>
+      <body className="min-h-screen bg-[#FAF9F5] font-sans text-[#141311] antialiased selection:bg-[#D95D39]/20 selection:text-[#141311]">
         {children}
         <Toaster position="top-center" richColors />
       </body>

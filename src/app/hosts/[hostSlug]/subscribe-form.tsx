@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { Bell, Check, Loader2 } from "lucide-react";
 
-export function SubscribeForm({ hostId, hostName, enabled }: { hostId: string; hostName: string; enabled: boolean }) {
+export function SubscribeForm({
+    hostId,
+    hostName,
+    enabled,
+}: {
+    hostId: string;
+    hostName: string;
+    enabled: boolean;
+}) {
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
@@ -24,16 +32,45 @@ export function SubscribeForm({ hostId, hostName, enabled }: { hostId: string; h
     }
 
     return (
-        <div className="rounded-2xl bg-zinc-900 p-5 text-white sm:min-w-[330px]">
-            <div className="flex items-center gap-2"><Bell className="h-4 w-4" /><p className="font-semibold">{enabled ? `Follow ${hostName}` : "Email updates coming soon"}</p></div>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">{enabled ? "Get an email when a new event is published. No account required." : `Soon you will be able to follow ${hostName} and receive new-event notifications.`}</p>
-            {enabled && <>
-                <form onSubmit={subscribe} className="mt-4 flex gap-2">
-                    <input aria-label="Email address" type="email" required placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/10 px-3 py-2.5 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-white/30" />
-                    <button disabled={loading} className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 disabled:opacity-60">{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Follow"}</button>
-                </form>
-                {message && <p className="mt-3 flex items-start gap-1.5 text-xs text-zinc-300"><Check className="mt-0.5 h-3 w-3 shrink-0" />{message}</p>}
-            </>}
+        <div className="radius-inset rounded-2xl p-5 sm:min-w-[320px]">
+            <div className="flex items-center gap-2 text-[#141311]">
+                <Bell className="h-4 w-4 text-[#D95D39]" />
+                <p className="text-sm font-semibold">
+                    {enabled ? `Follow ${hostName}` : "Email updates coming soon"}
+                </p>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#524E47]">
+                {enabled
+                    ? "Get an email when a new event is published. No account required."
+                    : `Soon you will be able to follow ${hostName} and receive new-event alerts.`}
+            </p>
+            {enabled && (
+                <>
+                    <form onSubmit={subscribe} className="mt-4 flex gap-2">
+                        <input
+                            aria-label="Email address"
+                            type="email"
+                            required
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            className="min-w-0 flex-1 rounded-full border border-[#141311]/15 bg-white px-4 py-2 text-sm text-[#141311] outline-none placeholder:text-[#78736A] focus:border-[#141311]"
+                        />
+                        <button
+                            disabled={loading}
+                            className="rounded-full bg-[#141311] px-4 py-2 text-sm font-semibold text-[#FAF9F5] transition hover:bg-[#2A2825] disabled:opacity-60"
+                        >
+                            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Follow"}
+                        </button>
+                    </form>
+                    {message && (
+                        <p className="mt-3 flex items-start gap-1.5 text-xs font-medium text-[#246344]">
+                            <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            {message}
+                        </p>
+                    )}
+                </>
+            )}
         </div>
     );
 }
