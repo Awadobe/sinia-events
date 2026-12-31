@@ -3,7 +3,6 @@
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
 import {
     ArrowLeft,
     Loader2,
@@ -302,7 +301,7 @@ export default function CreateEventPage() {
     const activeCategory = EVENT_CATEGORIES.find(c => c.id === formData.event_type) || EVENT_CATEGORIES[0];
     const selectedHost = hosts.find((host) => host.id === selectedHostId);
     const eventUrlPreview = selectedHost && formData.slug
-        ? `radius-sl.vercel.app/hosts/${selectedHost.slug}/events/${formData.slug}`
+        ? `/hosts/${selectedHost.slug}/events/${formData.slug}`
         : "";
 
     return (
@@ -410,13 +409,14 @@ export default function CreateEventPage() {
 
                         {/* RIGHT */}
                         <div className="space-y-6">
-                            <div>
-                                <label htmlFor="host" className="text-xs font-bold uppercase tracking-widest" style={theme.textMuted}>Hosted by</label>
-                                <select id="host" value={selectedHostId} onChange={(event) => setSelectedHostId(event.target.value)} required className="mt-2 w-full rounded-xl border px-4 py-3 text-sm font-medium" style={theme.inputStyle}>
-                                    {hosts.map((host) => <option key={host.id} value={host.id}>{host.name} · {host.type === "organization" ? "Organization" : "Myself"}</option>)}
-                                </select>
-                                <Link href="/organizer" className="mt-2 inline-block text-xs underline" style={theme.textMuted}>Create or manage an organization</Link>
-                            </div>
+                            {hosts.length > 1 && (
+                                <div>
+                                    <label htmlFor="host" className="text-xs font-bold uppercase tracking-widest" style={theme.textMuted}>Hosted by</label>
+                                    <select id="host" value={selectedHostId} onChange={(event) => setSelectedHostId(event.target.value)} required className="mt-2 w-full rounded-xl border px-4 py-3 text-sm font-medium" style={theme.inputStyle}>
+                                        {hosts.map((host) => <option key={host.id} value={host.id}>{host.name} · {host.type === "organization" ? "Organization" : "Personal account"}</option>)}
+                                    </select>
+                                </div>
+                            )}
 
                             <div>
                                 <input id="title" type="text" placeholder="Event Name" value={formData.title} onChange={(e) => updateField("title", e.target.value)} className="w-full border-none bg-transparent text-3xl sm:text-4xl font-semibold tracking-tight outline-none transition-colors duration-300" style={{ color: theme.palette.text, lineHeight: 1.2, caretColor: theme.palette.accent }} />

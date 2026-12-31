@@ -34,9 +34,17 @@ export default function CheckInScannerPage() {
     const [totalCheckedIn, setTotalCheckedIn] = useState(0);
     const [totalGuests, setTotalGuests] = useState(0);
     const [scanCount, setScanCount] = useState(0);
+    const [isCheckInOnly, setIsCheckInOnly] = useState(false);
 
     const scannerRef = useRef<Html5Qrcode | null>(null);
     const lastScannedRef = useRef<string>("");
+
+    useEffect(() => {
+        fetch(`/api/events/${slug}/access`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((access) => setIsCheckInOnly(Boolean(access?.is_check_in_staff)))
+            .catch(() => {});
+    }, [slug]);
 
     // Load stats
     useEffect(() => {
@@ -195,11 +203,11 @@ export default function CheckInScannerPage() {
             <header className="border-b border-white/5 backdrop-blur-xl sticky top-0 z-50 bg-zinc-950/90">
                 <div className="max-w-lg mx-auto flex items-center justify-between px-5 py-3">
                     <Link
-                        href={`/admin/events/${slug}/manage`}
+                        href={isCheckInOnly ? "/organizer" : `/admin/events/${slug}/manage/overview`}
                         className="flex items-center gap-2 text-sm font-medium text-zinc-400 hover:text-white transition-colors"
                     >
                         <ArrowLeft className="h-4 w-4" />
-                        Back
+                        {isCheckInOnly ? "My Events" : "Overview"}
                     </Link>
                     <div className="flex items-center gap-2">
                         <ScanLine className="h-4 w-4 text-emerald-400" />

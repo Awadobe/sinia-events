@@ -552,26 +552,49 @@ export default function PublicEventPage() {
                         {/* Hosted By card */}
                         <div className="rounded-2xl p-6" style={{ backgroundColor: theme.cardBackground, border: `1px solid ${theme.cardBorder}` }}>
                             <p className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: theme.textMuted }}>Hosted by</p>
-                            <div className="flex items-center gap-3">
-                                {organizerImage ? (
-                                    <Image
-                                        src={organizerImage}
-                                        alt={organizerName}
-                                        width={44}
-                                        height={44}
-                                        className="rounded-full object-cover"
-                                        unoptimized
-                                    />
-                                ) : (
-                                    <div className="h-11 w-11 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: theme.primary }}>
-                                        {organizerInitials}
+                            {event.host?.slug ? (
+                                <Link href={`/hosts/${event.host.slug}`} className="group flex items-center gap-3">
+                                    {organizerImage ? (
+                                        <Image
+                                            src={organizerImage}
+                                            alt={organizerName}
+                                            width={44}
+                                            height={44}
+                                            className="rounded-full object-cover"
+                                            unoptimized
+                                        />
+                                    ) : (
+                                        <div className="h-11 w-11 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: theme.primary }}>
+                                            {organizerInitials}
+                                        </div>
+                                    )}
+                                    <div>
+                                        <p className="font-semibold group-hover:underline" style={{ color: theme.text }}>{organizerName}</p>
+                                        <p className="text-xs" style={{ color: theme.textMuted }}>View all events by this host</p>
                                     </div>
-                                )}
-                                <div>
-                                    <p className="font-semibold" style={{ color: theme.text }}>{organizerName}</p>
-                                    <p className="text-xs" style={{ color: theme.textMuted }}>Event Organizer</p>
+                                </Link>
+                            ) : (
+                                <div className="flex items-center gap-3">
+                                    {organizerImage ? (
+                                        <Image
+                                            src={organizerImage}
+                                            alt={organizerName}
+                                            width={44}
+                                            height={44}
+                                            className="rounded-full object-cover"
+                                            unoptimized
+                                        />
+                                    ) : (
+                                        <div className="h-11 w-11 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: theme.primary }}>
+                                            {organizerInitials}
+                                        </div>
+                                    )}
+                                    <div>
+                                        <p className="font-semibold" style={{ color: theme.text }}>{organizerName}</p>
+                                        <p className="text-xs" style={{ color: theme.textMuted }}>Event Organizer</p>
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
 
                     </div>

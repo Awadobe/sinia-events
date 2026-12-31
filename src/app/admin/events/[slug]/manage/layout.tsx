@@ -56,7 +56,7 @@ export default function ManageEventLayout({
             if (accessRes.ok) {
                 const access = await accessRes.json();
                 setCheckInOnly(Boolean(access.is_check_in_staff));
-                setCanManageTeam(Boolean(access.is_owner || access.is_admin));
+                setCanManageTeam(Boolean(access.can_manage_team ?? (access.is_owner || access.is_co_host || access.is_admin)));
             }
             setLoading(false);
         }
@@ -97,11 +97,11 @@ export default function ManageEventLayout({
                     {/* Row 1: Back + Actions */}
                     <div className="flex items-center justify-between py-3">
                         <Link
-                            href="/"
+                            href="/organizer"
                             className="flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-zinc-900 transition-colors"
                         >
                             <ArrowLeft className="h-4 w-4" />
-                            Events
+                            My Events
                         </Link>
                         <div className="flex items-center gap-2">
                             <button

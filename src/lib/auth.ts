@@ -35,7 +35,17 @@ export async function requireEventManager(slug: string) {
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user || !user.email) {
-        return { authorized: false, user: null, isAdmin: false, isOwner: false, isCollaborator: false, collaboratorRole: null, isCheckInStaff: false };
+        return {
+            authorized: false,
+            user: null,
+            isAdmin: false,
+            isOwner: false,
+            isCollaborator: false,
+            collaboratorRole: null,
+            isCoHost: false,
+            isCheckInStaff: false,
+            canManageTeam: false,
+        };
     }
 
     const admin = createAdminClient();
@@ -55,8 +65,10 @@ export async function requireEventManager(slug: string) {
     const hostCreator = event?.host as { created_by?: string | null } | null;
     const isOwner = Boolean(hostMembership || event?.organizer_id === user.id || hostCreator?.created_by === user.id);
     const isCollaborator = Boolean(collaborationByUser || collaborationByEmail);
-    const collaboratorRole = collaborationByUser?.role || collaborationByEmail?.role || null;
-    const isCheckInStaff = isCollaborator && collaboratorRole === "check_in";
+    const collaboratorRole = (collaborationByUser?.role || collaborationByEmail?.role || null) as "co_host" | "manager" | "check_in" | null;
+    const isCoHost = isCollaborator && collaboratorRole === "co_host";
+    const isCheckInStaff = !isOwner && isCollaborator && collaboratorRole === "check_in";
+    const canManageTeam = isOwner || isCoHost || isAdmin;
 
     return {
         authorized: isAdmin || isOwner || isCollaborator,
@@ -65,6 +77,8 @@ export async function requireEventManager(slug: string) {
         isOwner,
         isCollaborator,
         collaboratorRole,
+        isCoHost,
         isCheckInStaff,
+        canManageTeam,
     };
 }

@@ -67,17 +67,9 @@ export default async function HomePage() {
 
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [{ data: organizationMembership }, { data: createdEvent }, { data: eventCollaboration }, { data: legacyOrganizer }, { data: platformAdmin }] = user?.email
-    ? await Promise.all([
-        supabaseAdmin.from("host_organizers").select("host_id, host:hosts!inner(type)").eq("user_id", user.id).eq("hosts.type", "organization").limit(1).maybeSingle(),
-        supabaseAdmin.from("events").select("id").eq("organizer_id", user.id).limit(1).maybeSingle(),
-        supabaseAdmin.from("event_collaborators").select("id").or(`user_id.eq.${user.id},email.ilike.${user.email}`).eq("status", "active").limit(1).maybeSingle(),
-        supabaseAdmin.from("staff_allowlist").select("id").ilike("email", user.email).maybeSingle(),
-        supabaseAdmin.from("platform_admins").select("id").ilike("email", user.email).maybeSingle(),
-      ])
-    : [{ data: null }, { data: null }, { data: null }, { data: null }, { data: null }];
-  const isOrganizer = Boolean(organizationMembership || createdEvent || legacyOrganizer);
-  const hasEventAssignments = Boolean(eventCollaboration);
+  const { data: platformAdmin } = user?.email
+    ? await supabaseAdmin.from("platform_admins").select("id").ilike("email", user.email).maybeSingle()
+    : { data: null };
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
@@ -91,52 +83,37 @@ export default async function HomePage() {
             Radius
           </Link>
           <div className="flex items-center gap-4 sm:gap-6">
-            <Link
-              href="/organizations"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
-            >
-              Organizations
-            </Link>
             <a
               href="#upcoming-events"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden lg:block"
+              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
             >
               Events
             </a>
 
             {user ? (
               <>
-                {isOrganizer && (
-                    <Link
-                      href="/events/new"
-                      className="rounded-full bg-zinc-900 text-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-zinc-700 transition-colors"
-                    >
-                      + Create Event
-                    </Link>
-                )}
+                <Link
+                  href="/events/new"
+                  className="rounded-full bg-zinc-900 text-white px-4 py-2 text-sm font-semibold shadow-sm hover:bg-zinc-700 transition-colors"
+                >
+                  + Create Event
+                </Link>
                 <details className="group relative">
                   <summary className="cursor-pointer list-none rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition hover:border-zinc-300">
-                    {isOrganizer || hasEventAssignments || platformAdmin ? "Dashboard" : "Account"}
+                    Account
                   </summary>
                   <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-black/5 bg-white p-2 shadow-xl">
+                    <Link href="/organizer" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
+                      My events
+                    </Link>
+                    <Link href="/profile" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
+                      My profile &amp; tickets
+                    </Link>
                     {platformAdmin && (
                       <Link href="/platform-admin" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
                         Platform administration
                       </Link>
                     )}
-                    {isOrganizer && (
-                      <Link href="/organizer" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                        Organizer dashboard
-                      </Link>
-                    )}
-                    {!isOrganizer && hasEventAssignments && (
-                      <Link href="/organizer" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                        Assigned events
-                      </Link>
-                    )}
-                    <Link href="/profile" className="block rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
-                      My profile and tickets
-                    </Link>
                     <div className="my-1 border-t border-zinc-100" />
                     <form action="/auth/signout" method="post">
                       <button type="submit" className="w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900">
@@ -264,9 +241,11 @@ export default async function HomePage() {
       <section id="upcoming-events" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="mb-8 flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold text-zinc-900">Upcoming Events</h2>
-          <Link href="/organizations" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900">
-            Browse by organization <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {hasMorePastEvents && (
+            <Link href="/events/past" className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900">
+              Past events <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
         <EventsGrid events={upcomingEvents} userLocation={null} />
       </section>
@@ -407,12 +386,12 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
         <div className="grid gap-8 rounded-[28px] border border-zinc-200 bg-white p-8 sm:p-12 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Communities on Radius</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] text-zinc-900">Follow the organizations creating experiences you care about.</h2>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-500">View an organization’s upcoming and past events, then subscribe so you can hear about what they organize next.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">Host on Radius</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.035em] text-zinc-900">Ready to host your next event?</h2>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-500">Sign in to your account to publish events, invite co-hosts and check-in staff, send updates, and track attendance from one dashboard.</p>
           </div>
-          <Link href="/organizations" className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-200 px-6 py-3 text-sm font-semibold text-zinc-800">
-            Browse organizations <ArrowRight className="h-4 w-4" />
+          <Link href="/events/new" className="inline-flex items-center justify-center gap-2 rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white hover:bg-zinc-800 transition-colors">
+            Create an event <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </section>
@@ -426,7 +405,8 @@ export default async function HomePage() {
           </div>
           <nav className="flex flex-wrap justify-center gap-5 text-xs font-medium text-zinc-500">
             <a href="#upcoming-events">Events</a>
-            <Link href="/organizations">Organizations</Link>
+            <Link href="/events/past">Past events</Link>
+            <Link href="/organizer">My events</Link>
             <Link href="/events/new">Create an event</Link>
           </nav>
         </div>

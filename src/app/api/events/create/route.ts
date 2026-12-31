@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findAvailableSlug, slugify } from '@/lib/slugs';
 import { sendNewHostEventEmail } from '@/lib/email';
 import { sanitizeRegistrationFields } from '@/lib/registration-fields';
+import { ensurePersonalHost } from '@/lib/hosts';
 export const dynamic = 'force-dynamic';
 
 const supabaseAdmin = createClient(
@@ -50,18 +51,12 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        // Resolve the selected host. If none was supplied, use the user's
-        // personal host so an organization is never required.
+        // Resolve the selected host. If none was supplied, ensure and use the user's
+        // personal host so any logged-in account can create events right away.
         let hostId = payload.host_id as string | undefined;
         if (!hostId) {
-            const { data: personalMembership } = await supabaseAdmin
-                .from('host_organizers')
-                .select('host_id, host:hosts!inner(type)')
-                .eq('user_id', user.id)
-                .eq('hosts.type', 'individual')
-                .limit(1)
-                .maybeSingle();
-            hostId = personalMembership?.host_id;
+            const personalHost = await ensurePersonalHost(supabaseAdmin, user);
+            hostId = personalHost?.id;
         }
 
         if (!hostId) {

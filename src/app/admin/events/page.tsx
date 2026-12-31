@@ -76,7 +76,7 @@ export default function AdminEventsPage() {
                         </p>
                     </div>
                     <Link
-                        href="/admin/events/new"
+                        href="/events/new"
                         className="flex items-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 transition-colors"
                     >
                         <PlusCircle className="h-4 w-4" />
@@ -111,7 +111,7 @@ export default function AdminEventsPage() {
                         </p>
                         {!search && (
                             <Link
-                                href="/admin/events/new"
+                                href="/events/new"
                                 className="text-sm font-semibold text-zinc-900 underline underline-offset-4"
                             >
                                 Create your first event

@@ -215,7 +215,7 @@ export default function UserLoginPage() {
                     )}
                     
                     <div className="mt-8 border-t border-black/5 pt-8 text-center lg:text-left text-sm text-zinc-400">
-                        Sign in to access your tickets, event assignments, organizations and events you create.
+                        Sign in to access your tickets, event assignments, and events you create.
                     </div>
                 </div>
             </div>

@@ -1,20 +1,19 @@
 import Link from "next/link";
 import {
     Calendar,
-    LayoutDashboard,
     LogOut,
     BarChart3,
     ShieldCheck,
+    Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { logout } from "@/app/admin/login/actions";
 import { Button } from "@/components/ui/button";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 const navItems = [
     { label: "Platform Admin", href: "/platform-admin", icon: ShieldCheck },
-    { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-    { label: "Events", href: "/admin/events", icon: Calendar },
+    { label: "My Events", href: "/organizer", icon: Sparkles },
+    { label: "All Events", href: "/admin/events", icon: Calendar },
     { label: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];
 
@@ -49,7 +48,7 @@ export default async function AdminLayout({
                         <span className="hidden sm:inline">Radius</span>
                     </Link>
 
-                    {/* Nav links — only for logged-in admin */}
+                    {/* Nav links — only for logged-in users */}
                     {user && (
                         <div className="flex items-center gap-2">
                             <nav className="flex items-center gap-1 mr-2">
@@ -63,16 +62,21 @@ export default async function AdminLayout({
                                         <span className="hidden md:inline">{item.label}</span>
                                     </Link>
                                 )) : (
-                                    <Link href="/organizer" className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-                                        Organizer Dashboard
-                                    </Link>
+                                    <>
+                                        <Link href="/organizer" className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                                            My Events
+                                        </Link>
+                                        <Link href="/profile" className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+                                            My Tickets
+                                        </Link>
+                                    </>
                                 )}
                             </nav>
                             <div className="h-4 w-[1px] bg-border mr-2 hidden sm:block"></div>
-                            <form action={logout}>
+                            <form action="/auth/signout" method="post">
                                 <Button variant="ghost" size="sm" type="submit" className="text-muted-foreground hover:text-foreground">
                                     <LogOut className="h-4 w-4 sm:mr-1.5" />
-                                    <span className="hidden sm:inline">Logout</span>
+                                    <span className="hidden sm:inline">Log out</span>
                                 </Button>
                             </form>
                         </div>

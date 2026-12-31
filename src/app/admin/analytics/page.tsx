@@ -11,7 +11,7 @@ export default async function AnalyticsPage() {
     const { authorized } = await requireAdmin();
 
     if (!authorized) {
-        redirect("/admin/login");
+        redirect("/login?next=/admin/analytics");
     }
 
     const supabase = createClient();

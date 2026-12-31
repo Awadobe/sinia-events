@@ -92,14 +92,17 @@ export async function updateSession(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
+    url.searchParams.set('next', '/events/new');
     return NextResponse.redirect(url);
   }
 
-  // /admin routes require admin login
-  if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
+  // /admin routes require login via unified /login
+  if (pathname.startsWith('/admin')) {
     if (!user || !user.email) {
       const url = request.nextUrl.clone();
-      url.pathname = '/admin/login';
+      const nextTarget = `${pathname}${request.nextUrl.search}`;
+      url.pathname = '/login';
+      url.searchParams.set('next', nextTarget);
       return NextResponse.redirect(url);
     }
 
@@ -136,14 +139,15 @@ export async function updateSession(request: NextRequest) {
         ]);
         ownsManagedEvent = Boolean(membership || collaborationByUser || collaborationByEmail || event.organizer_id === user.id);
         const collaborationRole = collaborationByUser?.role || collaborationByEmail?.role;
-        checkInOnly = !membership && event.organizer_id !== user.id && collaborationRole === 'check_in';
-        eventManagerOnly = !membership && event.organizer_id !== user.id && collaborationRole === 'manager';
+        const isOwnerOrCoHost = Boolean(membership || event.organizer_id === user.id || collaborationRole === 'co_host');
+        checkInOnly = !isOwnerOrCoHost && collaborationRole === 'check_in';
+        eventManagerOnly = !isOwnerOrCoHost && collaborationRole === 'manager';
       }
     }
 
     if (!platformAdmin && !ownsManagedEvent) {
       const url = request.nextUrl.clone();
-      url.pathname = '/'; // redirect to home if not staff
+      url.pathname = '/organizer'; // redirect to organizer dashboard if not authorized
       return NextResponse.redirect(url);
     }
 
@@ -159,13 +163,6 @@ export async function updateSession(request: NextRequest) {
       url.pathname = `/admin/events/${manageMatch[1]}/manage/overview`;
       return NextResponse.redirect(url);
     }
-  }
-
-  // If logged in and visiting /admin/login, redirect to dashboard
-  if (pathname === '/admin/login' && user) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/admin';
-    return NextResponse.redirect(url);
   }
 
   return response;

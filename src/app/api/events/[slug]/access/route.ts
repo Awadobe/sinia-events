@@ -16,6 +16,8 @@ export async function GET(
             is_event_team: access.isOwner || access.isCollaborator,
             is_admin: access.isAdmin,
             is_owner: access.isOwner,
+            is_co_host: access.isCoHost,
+            can_manage_team: access.canManageTeam,
             is_collaborator: access.isCollaborator,
             collaborator_role: access.collaboratorRole,
             is_check_in_staff: access.isCheckInStaff,

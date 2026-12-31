@@ -2,6 +2,7 @@ import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { findAvailableSlug } from "@/lib/slugs";
+import { ensurePersonalHost } from "@/lib/hosts";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ export async function GET() {
     if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    await ensurePersonalHost(admin, user);
 
     const { data: memberships, error } = await admin
         .from("host_organizers")

@@ -36,7 +36,6 @@ export default async function PastEventsPage() {
 
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const isAdmin = user?.email ? true : false;
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
@@ -53,36 +52,33 @@ export default async function PastEventsPage() {
             Radius
           </Link>
           <div className="flex items-center gap-4 sm:gap-6">
-            <Link
-              href="/organizations"
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block"
-            >
-              Organizations
-            </Link>
             {user ? (
-              <Link href={isAdmin ? "/organizer" : "/profile"} className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
-                {isAdmin ? "Dashboard" : "My Profile"}
-              </Link>
+              <>
+                <Link href="/organizer" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
+                  My Events
+                </Link>
+                <Link href="/profile" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors hidden sm:block">
+                  My Tickets
+                </Link>
+                <Link
+                  href="/events/new"
+                  className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 transition-colors"
+                >
+                  + Create Event
+                </Link>
+              </>
             ) : (
-              <Link href="/login" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
-                Log In
-              </Link>
-            )}
-
-            {isAdmin ? (
-              <Link
-                href="/events/new"
-                className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 transition-colors"
-              >
-                Create Event
-              </Link>
-            ) : (
-              <Link
-                href={user ? "/profile" : "/login"}
-                className="rounded-full bg-primary/10 text-primary px-4 py-2 text-sm font-semibold shadow-sm hover:bg-primary/20 transition-colors"
-              >
-                Get Alerts
-              </Link>
+              <>
+                <Link href="/login" className="text-sm font-medium text-zinc-600 hover:text-zinc-900 transition-colors">
+                  Sign in
+                </Link>
+                <Link
+                  href="/events/new"
+                  className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-zinc-800 transition-colors"
+                >
+                  + Create Event
+                </Link>
+              </>
             )}
           </div>
         </div>
